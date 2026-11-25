@@ -23,6 +23,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   from the HACS search; the custom repository is the fallback. The HACS badge says *Default*.
 
 ### Fixed
+- **Overview and stats: each gets the days it asked for.** When the stats card and the overview read the daily
+  totals at the same moment, the second got the first one's window: the overview could count 90 days of the
+  stats card in its 30-day average and in *failed in 30 days*, and the stats card on 30 days could show only the
+  overview's. A reading for another window is now waited for, then each card gets its own (also from the
+  counter's statistics, for a user who is not an administrator). Automations 0.23.2: no change of its own (the
+  stats data lives in its part of the file).
 - **Overview (0.42.2): no "no channel failed" for a user who is not an administrator.** With nothing in the
   counter's statistics for 30 days the overview fell back to the administrator's boxes and said no channel had
   failed, which only the archive knows; it now says channel failures are for administrators only, as it does
