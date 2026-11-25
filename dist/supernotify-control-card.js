@@ -3723,11 +3723,24 @@ function snVersionInfo(hass, id) {
     restart: /restart/i.test(a.release_summary || "") };
 }
 
-/** 0.39.0: compare two dotted versions ("0.88.0" < "0.88.1"): -1, 0 or 1. */
+/**
+ * 0.39.0: compare two dotted versions ("0.88.0" < "0.88.1"): -1, 0 or 1.
+ * A pre-release comes before its release (1.1.0a1 < 1.1.0b1 < 1.1.0rc1 < 1.1.0; also "-beta.1").
+ */
 function snVerCmp(a, b) {
-  const x = String(a).split(/[.-]/).map((n) => parseInt(n, 10) || 0), y = String(b).split(/[.-]/).map((n) => parseInt(n, 10) || 0);
-  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0) ? 1 : -1;
-  return 0;
+  const parse = (v) => {
+    const m = String(v).match(/^(\d+(?:\.\d+)*)[.-]?([a-z]+)\.?(\d*)/i);
+    const nums = (m ? m[1] : String(v)).split(/[.-]/).map((n) => parseInt(n, 10) || 0);
+    const tag = m ? m[2].toLowerCase() : "";
+    const rank = /^(a|alpha)$/.test(tag) ? 1 : /^(b|beta)$/.test(tag) ? 2 : /^(c|rc|pre)$/.test(tag) ? 3 : 4;
+    return { nums, pre: [rank, rank < 4 ? parseInt(m[3], 10) || 0 : 0] };
+  };
+  const x = parse(a), y = parse(b);
+  const cmp = (p, q) => {
+    for (let i = 0; i < Math.max(p.length, q.length); i++) if ((p[i] || 0) !== (q[i] || 0)) return (p[i] || 0) > (q[i] || 0) ? 1 : -1;
+    return 0;
+  };
+  return cmp(x.nums, y.nums) || cmp(x.pre, y.pre);
 }
 
 /**

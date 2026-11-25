@@ -23,6 +23,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   from the HACS search; the custom repository is the fallback. The HACS badge says *Default*.
 
 ### Fixed
+- **Overview: a beta of the cards now sees its final release as an update.** Version comparison counted a
+  pre-release as the release (`1.1.0b1` = `1.1.0`); a pre-release now comes before it (a < b < rc < release).
 - **Control card (0.47.0): the pause tile no longer takes four narrow lines.** It reads *Paused*, the time left
   on one line (*15 min*, *1 h 30 min*) and what is paused. The end time (*until 01:15*) shows there only when the
   head does not already say it: with `status: false`, or for a pause of a part.
