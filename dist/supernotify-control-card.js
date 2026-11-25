@@ -20,7 +20,7 @@ const VERSION = "1.4.0"; // bundle / HACS release
  * without a bump here.
  */
 const SN_CARD_VERSIONS = {
-  control: "0.47.0",
+  control: "0.47.1",
   overview: "0.42.0",
   bands: "0.22.1",
   deliveries: "0.34.0",
@@ -4362,18 +4362,18 @@ class SupernotifyControlCard extends SnCard {
       `<div class="sseg"><span class="sl">${l}</span><span class="sv"${color ? ` style="color:${color}"` : ""}>${v}</span></div>`;
     if (c.presence_entity) {
       const st = this._st(c.presence_entity);
-      segs.push(seg("🏠 " + T.presence, this._friendly(c.presence_entity, "") + " · " + (st === "home" ? T.home : st || "—"),
+      segs.push(seg("🏠 " + T.presence, snEsc(this._friendly(c.presence_entity, "")) + " · " + (st === "home" ? T.home : snEsc(st || "—")),
         st === "home" ? p.ok : undefined));
     } else if (c.occupancy !== false && this._occ) {
       // 0.63.0: who is home for SuperNotify (enquire_occupancy) - what its conditions see
       const o = this._occ;
-      segs.push(seg("🏠 " + T.occ_home_l, o.home.length ? o.home.join(", ") : T["occ_" + o.state],
+      segs.push(seg("🏠 " + T.occ_home_l, o.home.length ? snEsc(o.home.join(", ")) : T["occ_" + o.state],
         o.home.length ? p.ok : undefined).replace('<div class="sseg"', snCardReach("recipients") ? '<div class="sseg go" data-go="recipients"' : '<div class="sseg"'));
     }
     const band = this._activeBand();
     if (band) {
       const vol = band.volume ? Math.round(+this._st(band.volume) || 0) + "%" : "";
-      segs.push(seg("🕐 " + T.time_band, band.name + (vol ? " · vol " + vol : ""), p.brandD));
+      segs.push(seg("🕐 " + T.time_band, snEsc(band.name) + (vol ? " · vol " + vol : ""), p.brandD));
     }
     // 0.44.0: active scenarios are SuperNotify's own words - for whoever set it up, not for the whole house
     const act = snAccess(this._hass).admin ? this._activeScenarios() : null;
