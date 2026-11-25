@@ -34,7 +34,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   failed, which only the archive knows; it now says channel failures are for administrators only, as it does
   when there are numbers.
 - **Overview (0.42.1) and stats (0.35.1): release links only to web pages.** The version links take the
-  `release_url` of an update entity; a `javascript:` (or other non-web) address is no longer made a link.
+  `release_url` of an update entity; a `javascript:` (or other non-web) address is no longer made a link, nor
+  a path that a browser reads as another site (`/\evil.example`, a slash with a tab before the second one).
 - **Control card (0.47.1): names in the status row are shown as text.** The presence entity's name and state,
   the names of who is home and the time band's name were written as HTML: *Casa <Rossi>* lost *<Rossi>*.
 - **Overview: a beta of the cards now sees its final release as an update.** Version comparison counted a
