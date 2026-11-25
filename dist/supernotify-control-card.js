@@ -21,7 +21,7 @@ const VERSION = "1.4.0"; // bundle / HACS release
  */
 const SN_CARD_VERSIONS = {
   control: "0.47.1",
-  overview: "0.42.1",
+  overview: "0.42.2",
   bands: "0.22.1",
   deliveries: "0.34.0",
   transports: "0.28.0",
@@ -5465,8 +5465,9 @@ class SupernotifyOverviewCard extends SnCard {
     // the archive's answer is on its way: the boxes with a dash
     if (!d) {
       html = stat(T.ov_k_today, "—", "") + stat(T.ov_k_delivered, "—", "") + chStat + silStat;
-    } else if (d.counters) {
+    } else if (d.counters || !snAccess(this._hass).archive) {
       // 1.4.0: from the counter (not an administrator): what was delivered, nothing on the failures
+      // 0.42.2: by who is looking - with no row in 30 days d.counters is false and "no channel failed" showed
       html = stat(T.ov_k_today, `${fmt(d.today)}<small> ${esc(T.ov_notif)}</small>`,
           [d.yesterday != null ? `${esc(T.yesterday)} ${fmt(d.yesterday)}` : "", d.avg != null ? `${esc(T.ov_avg30)} ${fmt(d.avg, 1)}` : ""].filter(Boolean).join(" · "))
         + stat(T.ov_k_delivered, fmt(d.success), `<span class="adm">🔒 ${esc(T.adm_fail)}</span>`, d.success ? p.ok : undefined)

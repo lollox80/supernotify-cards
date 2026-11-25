@@ -23,6 +23,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   from the HACS search; the custom repository is the fallback. The HACS badge says *Default*.
 
 ### Fixed
+- **Overview (0.42.2): no "no channel failed" for a user who is not an administrator.** With nothing in the
+  counter's statistics for 30 days the overview fell back to the administrator's boxes and said no channel had
+  failed, which only the archive knows; it now says channel failures are for administrators only, as it does
+  when there are numbers.
 - **Overview (0.42.1) and stats (0.35.1): release links only to web pages.** The version links take the
   `release_url` of an update entity; a `javascript:` (or other non-web) address is no longer made a link.
 - **Control card (0.47.1): names in the status row are shown as text.** The presence entity's name and state,
