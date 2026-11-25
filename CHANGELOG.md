@@ -23,6 +23,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   from the HACS search; the custom repository is the fallback. The HACS badge says *Default*.
 
 ### Fixed
+- **Control card (0.47.1): names in the status row are shown as text.** The presence entity's name and state,
+  the names of who is home and the time band's name were written as HTML: *Casa <Rossi>* lost *<Rossi>*.
 - **Overview: a beta of the cards now sees its final release as an update.** Version comparison counted a
   pre-release as the release (`1.1.0b1` = `1.1.0`); a pre-release now comes before it (a < b < rc < release).
 - **Control card (0.47.0): the pause tile no longer takes four narrow lines.** It reads *Paused*, the time left
