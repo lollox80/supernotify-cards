@@ -29,7 +29,7 @@ const SN_CARD_VERSIONS = {
   scenarios: "0.34.1",
   simulator: "0.19.0",
   composer: "0.26.0",
-  automations: "0.23.1",
+  automations: "0.23.2",
   stats: "0.35.1",
   archive: "0.47.0",
   appliances: "0.3.2",
@@ -7768,7 +7768,9 @@ const snStatsDaily = {
   },
 
   get(hass, startMs) {
-    if (this.busy) return this.busy;
+    // a reading under way may be for another window (overview 30 days, stats 7-90): wait for it, then
+    // answer for this one - from the memo when it covers it, else with a reading of its own
+    if (this.busy) return this.busy.catch(() => {}).then(() => this.get(hass, startMs));
     if (!snAccess(hass).archive) {
       this.busy = this._counters(hass, startMs).finally(() => { this.busy = null; });
       return this.busy;
