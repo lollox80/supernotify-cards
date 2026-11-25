@@ -473,7 +473,9 @@ function snEsc(v) {
 /** A link taken from an entity (release_url): http(s) or a path of this Home Assistant, else "" (no javascript:). */
 function snSafeUrl(u) {
   const s = String(u == null ? "" : u).trim();
-  return /^(https?:\/\/|\/(?!\/))/i.test(s) ? s : "";
+  if (/^https?:\/\//i.test(s)) return s;
+  // a path: a browser drops tabs and newlines and reads "\" as "/", so "/\evil" and "/<tab>/evil" open another site
+  return /^\/(?![/\\])/.test(s.replace(/[\t\n\r]/g, "")) ? s : "";
 }
 
 /** The "supernotify-<kind>-card vX" footer of `show_version: true`. */
