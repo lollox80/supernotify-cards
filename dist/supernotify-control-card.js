@@ -21,7 +21,7 @@ const VERSION = "1.4.0"; // bundle / HACS release
  */
 const SN_CARD_VERSIONS = {
   control: "0.47.1",
-  overview: "0.42.0",
+  overview: "0.42.1",
   bands: "0.22.1",
   deliveries: "0.34.0",
   transports: "0.28.0",
@@ -30,7 +30,7 @@ const SN_CARD_VERSIONS = {
   simulator: "0.19.0",
   composer: "0.26.0",
   automations: "0.23.1",
-  stats: "0.35.0",
+  stats: "0.35.1",
   archive: "0.47.0",
   appliances: "0.3.2",
   tools: "0.4.0",
@@ -468,6 +468,12 @@ function snLiveSnoozes(list, now) {
 /** Text for innerHTML and attribute values. */
 function snEsc(v) {
   return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** A link taken from an entity (release_url): http(s) or a path of this Home Assistant, else "" (no javascript:). */
+function snSafeUrl(u) {
+  const s = String(u == null ? "" : u).trim();
+  return /^(https?:\/\/|\/(?!\/))/i.test(s) ? s : "";
 }
 
 /** The "supernotify-<kind>-card vX" footer of `show_version: true`. */
@@ -3719,7 +3725,7 @@ function snVersionInfo(hass, id) {
   const st = id && hass && hass.states[id];
   if (!st) return null;
   const a = st.attributes || {};
-  return { a, upd: st.state === "on", inst: a.installed_version || "", latest: a.latest_version || "", url: a.release_url,
+  return { a, upd: st.state === "on", inst: a.installed_version || "", latest: a.latest_version || "", url: snSafeUrl(a.release_url),
     restart: /restart/i.test(a.release_summary || "") };
 }
 
@@ -5401,7 +5407,8 @@ class SupernotifyOverviewCard extends SnCard {
     const cst = c.cards_update_entity && this._hass.states[c.cards_update_entity];
     const ca = (cst && cst.attributes) || {};
     const newer = ca.latest_version && snVerCmp(String(ca.latest_version).replace(/^v/, ""), VERSION) > 0;
-    const cards = { upd: !!newer, html: (ca.release_url ? (t) => `<a href="${esc(ca.release_url)}" target="_blank" rel="noopener">${t}</a>` : (t) => `<span>${t}</span>`)(
+    const caUrl = snSafeUrl(ca.release_url);
+    const cards = { upd: !!newer, html: (caUrl ? (t) => `<a href="${esc(caUrl)}" target="_blank" rel="noopener">${t}</a>` : (t) => `<span>${t}</span>`)(
       newer ? `<span class="vup">⬆</span> ${esc(T.ov_cards)} ${esc(VERSION)} → ${esc(ca.latest_version)}` : `<span class="vok">✔</span> ${esc(T.ov_cards)} ${esc(VERSION)}`) };
     const vs = [one(c.update_entity, "SuperNotify"), cards].filter(Boolean);
     const q = c.help !== false ? `<button class="hq" aria-label="${esc(T.ov_help_btn)}" title="${esc(T.ov_help_btn)}" aria-expanded="${this._helpOpen ? "true" : "false"}">?</button>` : "";
@@ -8357,7 +8364,8 @@ class SupernotifyStatsCard extends SnCard {
       const sub = upd
         ? `${T.st_installed} ${snEsc(inst)} → ${T.st_latest} <b>${snEsc(latest)}</b>`
         : `${snEsc(inst)} · ${T.st_latest} ${snEsc(latest)}`;
-      const href = a.release_url ? ` href="${snEsc(a.release_url)}" target="_blank" rel="noopener"` : "";
+      const url = snSafeUrl(a.release_url);
+      const href = url ? ` href="${snEsc(url)}" target="_blank" rel="noopener"` : "";
       return `<a class="vbox"${href}>${icon}<div><b>${snEsc(name)}</b><div class="sm">${sub}</div></div>${badge}</a>`;
     };
     el.innerHTML =
