@@ -2133,8 +2133,9 @@ const SN_BAND_ICONS = { early_morning: "🌅", morning: "🌤️", afternoon: "�
 function snBands(hass, cfgBands, T) {
   const st = (id) => { const s = hass && hass.states[id]; return s ? s.state : undefined; };
   return Object.entries(cfgBands || {}).map(([key, b]) => {
-    const [h, m] = (st(b.start) || "").split(":");
-    const ok = h !== undefined && m !== undefined;
+    // an input_datetime with date and time reads "YYYY-MM-DD HH:MM:SS": only the time counts
+    const [h, m] = String(st(b.start) || "").trim().split(/[ T]/).pop().split(":");
+    const ok = /^\d{1,2}$/.test(h) && /^\d+$/.test(m || "");
     return { key, start: b.start, volume: b.volume, name: snBandName(T, key, b.name), icon: b.icon || SN_BAND_ICONS[key] || "🕐",
       hhmm: ok ? `${h.padStart(2, "0")}:${m}` : "", min: ok ? +h * 60 + +m : null };
   }).sort((x, y) => {
