@@ -23,6 +23,29 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   from the HACS search; the custom repository is the fallback. The HACS badge says *Default*.
 
 ### Fixed
+- **Bands card (0.22.2) and control card (0.47.2): keys and entity ids kept whole in the page.** A band's key
+  from the YAML and its entity ids went into the page's attributes as they were: a key with a `"` made the card
+  throw on every update. The control card's group pills did the same with their entity ids.
+- **Time bands: a start from an `input_datetime` with date and time.** Its state reads `2026-11-25 22:00:00`:
+  the band showed the date, had no start in minutes (sorted at random, never the active band). Only the time
+  is used now; a start with no readable time is treated as missing, as an `unknown` one already was.
+- **Overview and stats: each gets the days it asked for.** When the stats card and the overview read the daily
+  totals at the same moment, the second got the first one's window: the overview could count 90 days of the
+  stats card in its 30-day average and in *failed in 30 days*, and the stats card on 30 days could show only the
+  overview's. A reading for another window is now waited for, then each card gets its own (also from the
+  counter's statistics, for a user who is not an administrator). Automations 0.23.2: no change of its own (the
+  stats data lives in its part of the file).
+- **Overview (0.42.2): no "no channel failed" for a user who is not an administrator.** With nothing in the
+  counter's statistics for 30 days the overview fell back to the administrator's boxes and said no channel had
+  failed, which only the archive knows; it now says channel failures are for administrators only, as it does
+  when there are numbers.
+- **Overview (0.42.1) and stats (0.35.1): release links only to web pages.** The version links take the
+  `release_url` of an update entity; a `javascript:` (or other non-web) address is no longer made a link, nor
+  a path that a browser reads as another site (`/\evil.example`, a slash with a tab before the second one).
+- **Control card (0.47.1): names in the status row are shown as text.** The presence entity's name and state,
+  the names of who is home and the time band's name were written as HTML: *Casa <Rossi>* lost *<Rossi>*.
+- **Overview: a beta of the cards now sees its final release as an update.** Version comparison counted a
+  pre-release as the release (`1.1.0b1` = `1.1.0`); a pre-release now comes before it (a < b < rc < release).
 - **Control card (0.47.0): the pause tile no longer takes four narrow lines.** It reads *Paused*, the time left
   on one line (*15 min*, *1 h 30 min*) and what is paused. The end time (*until 01:15*) shows there only when the
   head does not already say it: with `status: false`, or for a pause of a part.
