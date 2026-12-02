@@ -20,9 +20,9 @@ const VERSION = "1.4.0"; // bundle / HACS release
  * without a bump here.
  */
 const SN_CARD_VERSIONS = {
-  control: "0.47.1",
+  control: "0.47.2",
   overview: "0.42.2",
-  bands: "0.22.1",
+  bands: "0.22.2",
   deliveries: "0.34.0",
   transports: "0.28.0",
   recipients: "0.32.0",
@@ -4939,7 +4939,7 @@ class SupernotifyControlCard extends SnCard {
         // a folded group keeps its ON pills visible: you still see what's active
         const shown = isFold ? ents.filter((e) => e.on) : ents;
         const pills = shown
-          .map((e) => `<span class="mpill ${e.on ? "on" : ""}" data-e="${e.id}" role="switch" aria-checked="${e.on}">
+          .map((e) => `<span class="mpill ${e.on ? "on" : ""}" data-e="${snEsc(e.id)}" role="switch" aria-checked="${e.on}">
                       <span class="pd"></span>${snEsc(e.name)}</span>`)
           .join("");
         const counter = `<span class="gc ${nOn ? "" : "zero"}">${nOn}/${ents.length} ${T.grp_active}</span>`;
@@ -5775,24 +5775,26 @@ class SupernotifyBandsCard extends SnCard {
         const next = bands[(i + 1) % bands.length];
         const isAct = b.key === active;
         const isMute = b.vol === 0;
-        return `<div class="row ${isAct ? "act" : ""} ${isMute ? "mute" : ""}" data-row="${b.key}">
-        <div class="who"><b>${b.icon} ${snEsc(b.name)}</b> <span class="badge" data-now ${isAct ? "" : "hidden"}>${T.now}</span><span class="badge mute" data-m="${b.key}" ${isMute ? "" : "hidden"}>\u{1F507} ${T.no_voice}</span>
+        return `<div class="row ${isAct ? "act" : ""} ${isMute ? "mute" : ""}" data-row="${snEsc(b.key)}">
+        <div class="who"><b>${b.icon} ${snEsc(b.name)}</b> <span class="badge" data-now ${isAct ? "" : "hidden"}>${T.now}</span><span class="badge mute" data-m="${snEsc(b.key)}" ${isMute ? "" : "hidden"}>\u{1F507} ${T.no_voice}</span>
           <div class="rng">${T.until} ${next.hhmm || "\u2014"}${i === bands.length - 1 ? " \u00b7 " + T.crosses : ""}</div>
         </div>
-        <input type="time" value="${b.hhmm}" data-e="${b.start}" aria-label="${snEsc(b.name)} - ${T.start}" title="${T.start}">
-        <input type="range" class="volwrap" min="0" max="100" value="${b.vol != null ? b.vol : 0}" data-e="${b.volume || ""}" data-k="${b.key}" aria-label="${snEsc(b.name)} - ${T.volume}" title="${T.volume}">
-        <span class="pct"><span data-l="${b.key}">${b.vol != null ? b.vol : "\u2014"}</span>%</span>
+        <input type="time" value="${b.hhmm}" data-e="${snEsc(b.start)}" aria-label="${snEsc(b.name)} - ${T.start}" title="${T.start}">
+        <input type="range" class="volwrap" min="0" max="100" value="${b.vol != null ? b.vol : 0}" data-e="${snEsc(b.volume || "")}" data-k="${snEsc(b.key)}" aria-label="${snEsc(b.name)} - ${T.volume}" title="${T.volume}">
+        <span class="pct"><span data-l="${snEsc(b.key)}">${b.vol != null ? b.vol : "\u2014"}</span>%</span>
       </div>`;
       }).join(""), this._config);
       rows.dataset.sig = sig;
       this._bind(rows);
     }
 
+    // a band key is free YAML text: quoted for the attribute selector
+    const q = (a, k) => `[${a}="${String(k).replace(/["\\]/g, "\\$&").replace(/\n/g, "\\a ")}"]`;
     // Patch values in place, never touching whatever has focus.
     const focused = this.shadowRoot.activeElement;
     bands.forEach((b, i) => {
       const next = bands[(i + 1) % bands.length];
-      const row = rows.querySelector(`[data-row="${b.key}"]`);
+      const row = rows.querySelector(q("data-row", b.key));
       if (!row) return;
       const isAct = b.key === active;
       const isMute = b.vol === 0;
@@ -5800,7 +5802,7 @@ class SupernotifyBandsCard extends SnCard {
       row.classList.toggle("mute", isMute);
       const nowb = row.querySelector("[data-now]");
       if (nowb) nowb.hidden = !isAct;
-      const mb = row.querySelector(`[data-m="${b.key}"]`);
+      const mb = row.querySelector(q("data-m", b.key));
       if (mb) mb.hidden = !isMute;
       const rng = row.querySelector(".rng");
       if (rng) {
@@ -5812,12 +5814,14 @@ class SupernotifyBandsCard extends SnCard {
       const ri = row.querySelector("input[type=range]");
       const rv = b.vol != null ? b.vol : 0;
       if (ri && ri !== focused && +ri.value !== rv) ri.value = rv;
-      const lab = row.querySelector(`[data-l="${b.key}"]`);
+      const lab = row.querySelector(q("data-l", b.key));
       if (lab) lab.textContent = b.vol != null ? b.vol : "\u2014";
     });
   }
 
   _bind(rows) {
+    // a band key is free YAML text: quoted for the attribute selector
+    const q = (a, k) => `[${a}="${String(k).replace(/["\\]/g, "\\$&").replace(/\n/g, "\\a ")}"]`;
     rows.querySelectorAll("input[type=time]").forEach((inp) => {
       inp.onchange = () => this._setStart(inp.dataset.e, inp.value);
     });
@@ -5825,13 +5829,13 @@ class SupernotifyBandsCard extends SnCard {
       if (!inp.dataset.e) { inp.disabled = true; return; }
       inp.oninput = () => {
         this._dragging = true;
-        const l = rows.querySelector(`[data-l="${inp.dataset.k}"]`);
+        const l = rows.querySelector(q("data-l", inp.dataset.k));
         if (l) l.textContent = inp.value;
         // Mostra/nasconde subito il badge "niente voce" senza aspettare il re-render.
         const mute = +inp.value === 0;
-        const badge = rows.querySelector(`[data-m="${inp.dataset.k}"]`);
+        const badge = rows.querySelector(q("data-m", inp.dataset.k));
         if (badge) badge.hidden = !mute;
-        const row = rows.querySelector(`[data-row="${inp.dataset.k}"]`);
+        const row = rows.querySelector(q("data-row", inp.dataset.k));
         if (row) row.classList.toggle("mute", mute);
       };
       inp.onchange = () => {
