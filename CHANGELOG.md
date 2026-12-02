@@ -29,6 +29,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Time bands: a start from an `input_datetime` with date and time.** Its state reads `2026-11-25 22:00:00`:
   the band showed the date, had no start in minutes (sorted at random, never the active band). Only the time
   is used now; a start with no readable time is treated as missing, as an `unknown` one already was.
+- **Stats (0.35.2): the window has the days it says across a change of clock.** It started at midnight of
+  *now minus 14 × 24 hours*: in the hour after midnight, after the clocks went forward, a 14-day window took 15
+  complete days; in the hour before midnight, after they went back, only 13 (the average changed with them). It
+  now starts at midnight 14 calendar days before today.
 - **Overview and stats: each gets the days it asked for.** When the stats card and the overview read the daily
   totals at the same moment, the second got the first one's window: the overview could count 90 days of the
   stats card in its 30-day average and in *failed in 30 days*, and the stats card on 30 days could show only the

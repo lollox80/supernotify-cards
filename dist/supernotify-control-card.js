@@ -30,7 +30,7 @@ const SN_CARD_VERSIONS = {
   simulator: "0.19.0",
   composer: "0.26.0",
   automations: "0.23.2",
-  stats: "0.35.1",
+  stats: "0.35.2",
   archive: "0.47.0",
   appliances: "0.3.2",
   tools: "0.4.0",
@@ -7975,8 +7975,10 @@ class SupernotifyStatsCard extends SnCard {
     const c = this._config;
     const days = Math.max(2, +this._days || +c.days || 14);
     const now = new Date();
-    const start = new Date(now.getTime() - days * 86400000);
+    // calendar days, not days x 24 h: across a change of clock that lands on the wrong day near midnight
+    const start = new Date(now);
     start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - days);
     const bands = (Array.isArray(c.period_scenarios) ? c.period_scenarios : SN_BAND_KEYS).map(String);
     let dd = null;
     this._error = null;
