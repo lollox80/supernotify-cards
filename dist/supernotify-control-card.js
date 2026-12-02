@@ -20,17 +20,17 @@ const VERSION = "1.4.0"; // bundle / HACS release
  * without a bump here.
  */
 const SN_CARD_VERSIONS = {
-  control: "0.47.0",
-  overview: "0.42.0",
-  bands: "0.22.1",
+  control: "0.47.2",
+  overview: "0.42.2",
+  bands: "0.22.2",
   deliveries: "0.34.0",
   transports: "0.28.0",
   recipients: "0.32.0",
   scenarios: "0.34.1",
   simulator: "0.19.0",
   composer: "0.26.0",
-  automations: "0.23.1",
-  stats: "0.35.0",
+  automations: "0.23.2",
+  stats: "0.35.1",
   archive: "0.47.0",
   appliances: "0.3.2",
   tools: "0.4.0",
@@ -468,6 +468,14 @@ function snLiveSnoozes(list, now) {
 /** Text for innerHTML and attribute values. */
 function snEsc(v) {
   return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** A link taken from an entity (release_url): http(s) or a path of this Home Assistant, else "" (no javascript:). */
+function snSafeUrl(u) {
+  const s = String(u == null ? "" : u).trim();
+  if (/^https?:\/\//i.test(s)) return s;
+  // a path: a browser drops tabs and newlines and reads "\" as "/", so "/\evil" and "/<tab>/evil" open another site
+  return /^\/(?![/\\])/.test(s.replace(/[\t\n\r]/g, "")) ? s : "";
 }
 
 /** The "supernotify-<kind>-card vX" footer of `show_version: true`. */
@@ -2125,8 +2133,9 @@ const SN_BAND_ICONS = { early_morning: "🌅", morning: "🌤️", afternoon: "�
 function snBands(hass, cfgBands, T) {
   const st = (id) => { const s = hass && hass.states[id]; return s ? s.state : undefined; };
   return Object.entries(cfgBands || {}).map(([key, b]) => {
-    const [h, m] = (st(b.start) || "").split(":");
-    const ok = h !== undefined && m !== undefined;
+    // an input_datetime with date and time reads "YYYY-MM-DD HH:MM:SS": only the time counts
+    const [h, m] = String(st(b.start) || "").trim().split(/[ T]/).pop().split(":");
+    const ok = /^\d{1,2}$/.test(h) && /^\d+$/.test(m || "");
     return { key, start: b.start, volume: b.volume, name: snBandName(T, key, b.name), icon: b.icon || SN_BAND_ICONS[key] || "🕐",
       hhmm: ok ? `${h.padStart(2, "0")}:${m}` : "", min: ok ? +h * 60 + +m : null };
   }).sort((x, y) => {
@@ -3719,15 +3728,28 @@ function snVersionInfo(hass, id) {
   const st = id && hass && hass.states[id];
   if (!st) return null;
   const a = st.attributes || {};
-  return { a, upd: st.state === "on", inst: a.installed_version || "", latest: a.latest_version || "", url: a.release_url,
+  return { a, upd: st.state === "on", inst: a.installed_version || "", latest: a.latest_version || "", url: snSafeUrl(a.release_url),
     restart: /restart/i.test(a.release_summary || "") };
 }
 
-/** 0.39.0: compare two dotted versions ("0.88.0" < "0.88.1"): -1, 0 or 1. */
+/**
+ * 0.39.0: compare two dotted versions ("0.88.0" < "0.88.1"): -1, 0 or 1.
+ * A pre-release comes before its release (1.1.0a1 < 1.1.0b1 < 1.1.0rc1 < 1.1.0; also "-beta.1").
+ */
 function snVerCmp(a, b) {
-  const x = String(a).split(/[.-]/).map((n) => parseInt(n, 10) || 0), y = String(b).split(/[.-]/).map((n) => parseInt(n, 10) || 0);
-  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0) ? 1 : -1;
-  return 0;
+  const parse = (v) => {
+    const m = String(v).match(/^(\d+(?:\.\d+)*)[.-]?([a-z]+)\.?(\d*)/i);
+    const nums = (m ? m[1] : String(v)).split(/[.-]/).map((n) => parseInt(n, 10) || 0);
+    const tag = m ? m[2].toLowerCase() : "";
+    const rank = /^(a|alpha)$/.test(tag) ? 1 : /^(b|beta)$/.test(tag) ? 2 : /^(c|rc|pre)$/.test(tag) ? 3 : 4;
+    return { nums, pre: [rank, rank < 4 ? parseInt(m[3], 10) || 0 : 0] };
+  };
+  const x = parse(a), y = parse(b);
+  const cmp = (p, q) => {
+    for (let i = 0; i < Math.max(p.length, q.length); i++) if ((p[i] || 0) !== (q[i] || 0)) return (p[i] || 0) > (q[i] || 0) ? 1 : -1;
+    return 0;
+  };
+  return cmp(x.nums, y.nums) || cmp(x.pre, y.pre);
 }
 
 /**
@@ -4349,18 +4371,18 @@ class SupernotifyControlCard extends SnCard {
       `<div class="sseg"><span class="sl">${l}</span><span class="sv"${color ? ` style="color:${color}"` : ""}>${v}</span></div>`;
     if (c.presence_entity) {
       const st = this._st(c.presence_entity);
-      segs.push(seg("🏠 " + T.presence, this._friendly(c.presence_entity, "") + " · " + (st === "home" ? T.home : st || "—"),
+      segs.push(seg("🏠 " + T.presence, snEsc(this._friendly(c.presence_entity, "")) + " · " + (st === "home" ? T.home : snEsc(st || "—")),
         st === "home" ? p.ok : undefined));
     } else if (c.occupancy !== false && this._occ) {
       // 0.63.0: who is home for SuperNotify (enquire_occupancy) - what its conditions see
       const o = this._occ;
-      segs.push(seg("🏠 " + T.occ_home_l, o.home.length ? o.home.join(", ") : T["occ_" + o.state],
+      segs.push(seg("🏠 " + T.occ_home_l, o.home.length ? snEsc(o.home.join(", ")) : T["occ_" + o.state],
         o.home.length ? p.ok : undefined).replace('<div class="sseg"', snCardReach("recipients") ? '<div class="sseg go" data-go="recipients"' : '<div class="sseg"'));
     }
     const band = this._activeBand();
     if (band) {
       const vol = band.volume ? Math.round(+this._st(band.volume) || 0) + "%" : "";
-      segs.push(seg("🕐 " + T.time_band, band.name + (vol ? " · vol " + vol : ""), p.brandD));
+      segs.push(seg("🕐 " + T.time_band, snEsc(band.name) + (vol ? " · vol " + vol : ""), p.brandD));
     }
     // 0.44.0: active scenarios are SuperNotify's own words - for whoever set it up, not for the whole house
     const act = snAccess(this._hass).admin ? this._activeScenarios() : null;
@@ -4917,7 +4939,7 @@ class SupernotifyControlCard extends SnCard {
         // a folded group keeps its ON pills visible: you still see what's active
         const shown = isFold ? ents.filter((e) => e.on) : ents;
         const pills = shown
-          .map((e) => `<span class="mpill ${e.on ? "on" : ""}" data-e="${e.id}" role="switch" aria-checked="${e.on}">
+          .map((e) => `<span class="mpill ${e.on ? "on" : ""}" data-e="${snEsc(e.id)}" role="switch" aria-checked="${e.on}">
                       <span class="pd"></span>${snEsc(e.name)}</span>`)
           .join("");
         const counter = `<span class="gc ${nOn ? "" : "zero"}">${nOn}/${ents.length} ${T.grp_active}</span>`;
@@ -5388,7 +5410,8 @@ class SupernotifyOverviewCard extends SnCard {
     const cst = c.cards_update_entity && this._hass.states[c.cards_update_entity];
     const ca = (cst && cst.attributes) || {};
     const newer = ca.latest_version && snVerCmp(String(ca.latest_version).replace(/^v/, ""), VERSION) > 0;
-    const cards = { upd: !!newer, html: (ca.release_url ? (t) => `<a href="${esc(ca.release_url)}" target="_blank" rel="noopener">${t}</a>` : (t) => `<span>${t}</span>`)(
+    const caUrl = snSafeUrl(ca.release_url);
+    const cards = { upd: !!newer, html: (caUrl ? (t) => `<a href="${esc(caUrl)}" target="_blank" rel="noopener">${t}</a>` : (t) => `<span>${t}</span>`)(
       newer ? `<span class="vup">⬆</span> ${esc(T.ov_cards)} ${esc(VERSION)} → ${esc(ca.latest_version)}` : `<span class="vok">✔</span> ${esc(T.ov_cards)} ${esc(VERSION)}`) };
     const vs = [one(c.update_entity, "SuperNotify"), cards].filter(Boolean);
     const q = c.help !== false ? `<button class="hq" aria-label="${esc(T.ov_help_btn)}" title="${esc(T.ov_help_btn)}" aria-expanded="${this._helpOpen ? "true" : "false"}">?</button>` : "";
@@ -5445,8 +5468,9 @@ class SupernotifyOverviewCard extends SnCard {
     // the archive's answer is on its way: the boxes with a dash
     if (!d) {
       html = stat(T.ov_k_today, "—", "") + stat(T.ov_k_delivered, "—", "") + chStat + silStat;
-    } else if (d.counters) {
+    } else if (d.counters || !snAccess(this._hass).archive) {
       // 1.4.0: from the counter (not an administrator): what was delivered, nothing on the failures
+      // 0.42.2: by who is looking - with no row in 30 days d.counters is false and "no channel failed" showed
       html = stat(T.ov_k_today, `${fmt(d.today)}<small> ${esc(T.ov_notif)}</small>`,
           [d.yesterday != null ? `${esc(T.yesterday)} ${fmt(d.yesterday)}` : "", d.avg != null ? `${esc(T.ov_avg30)} ${fmt(d.avg, 1)}` : ""].filter(Boolean).join(" · "))
         + stat(T.ov_k_delivered, fmt(d.success), `<span class="adm">🔒 ${esc(T.adm_fail)}</span>`, d.success ? p.ok : undefined)
@@ -5751,24 +5775,26 @@ class SupernotifyBandsCard extends SnCard {
         const next = bands[(i + 1) % bands.length];
         const isAct = b.key === active;
         const isMute = b.vol === 0;
-        return `<div class="row ${isAct ? "act" : ""} ${isMute ? "mute" : ""}" data-row="${b.key}">
-        <div class="who"><b>${b.icon} ${snEsc(b.name)}</b> <span class="badge" data-now ${isAct ? "" : "hidden"}>${T.now}</span><span class="badge mute" data-m="${b.key}" ${isMute ? "" : "hidden"}>\u{1F507} ${T.no_voice}</span>
+        return `<div class="row ${isAct ? "act" : ""} ${isMute ? "mute" : ""}" data-row="${snEsc(b.key)}">
+        <div class="who"><b>${b.icon} ${snEsc(b.name)}</b> <span class="badge" data-now ${isAct ? "" : "hidden"}>${T.now}</span><span class="badge mute" data-m="${snEsc(b.key)}" ${isMute ? "" : "hidden"}>\u{1F507} ${T.no_voice}</span>
           <div class="rng">${T.until} ${next.hhmm || "\u2014"}${i === bands.length - 1 ? " \u00b7 " + T.crosses : ""}</div>
         </div>
-        <input type="time" value="${b.hhmm}" data-e="${b.start}" aria-label="${snEsc(b.name)} - ${T.start}" title="${T.start}">
-        <input type="range" class="volwrap" min="0" max="100" value="${b.vol != null ? b.vol : 0}" data-e="${b.volume || ""}" data-k="${b.key}" aria-label="${snEsc(b.name)} - ${T.volume}" title="${T.volume}">
-        <span class="pct"><span data-l="${b.key}">${b.vol != null ? b.vol : "\u2014"}</span>%</span>
+        <input type="time" value="${b.hhmm}" data-e="${snEsc(b.start)}" aria-label="${snEsc(b.name)} - ${T.start}" title="${T.start}">
+        <input type="range" class="volwrap" min="0" max="100" value="${b.vol != null ? b.vol : 0}" data-e="${snEsc(b.volume || "")}" data-k="${snEsc(b.key)}" aria-label="${snEsc(b.name)} - ${T.volume}" title="${T.volume}">
+        <span class="pct"><span data-l="${snEsc(b.key)}">${b.vol != null ? b.vol : "\u2014"}</span>%</span>
       </div>`;
       }).join(""), this._config);
       rows.dataset.sig = sig;
       this._bind(rows);
     }
 
+    // a band key is free YAML text: quoted for the attribute selector
+    const q = (a, k) => `[${a}="${String(k).replace(/["\\]/g, "\\$&").replace(/\n/g, "\\a ")}"]`;
     // Patch values in place, never touching whatever has focus.
     const focused = this.shadowRoot.activeElement;
     bands.forEach((b, i) => {
       const next = bands[(i + 1) % bands.length];
-      const row = rows.querySelector(`[data-row="${b.key}"]`);
+      const row = rows.querySelector(q("data-row", b.key));
       if (!row) return;
       const isAct = b.key === active;
       const isMute = b.vol === 0;
@@ -5776,7 +5802,7 @@ class SupernotifyBandsCard extends SnCard {
       row.classList.toggle("mute", isMute);
       const nowb = row.querySelector("[data-now]");
       if (nowb) nowb.hidden = !isAct;
-      const mb = row.querySelector(`[data-m="${b.key}"]`);
+      const mb = row.querySelector(q("data-m", b.key));
       if (mb) mb.hidden = !isMute;
       const rng = row.querySelector(".rng");
       if (rng) {
@@ -5788,12 +5814,14 @@ class SupernotifyBandsCard extends SnCard {
       const ri = row.querySelector("input[type=range]");
       const rv = b.vol != null ? b.vol : 0;
       if (ri && ri !== focused && +ri.value !== rv) ri.value = rv;
-      const lab = row.querySelector(`[data-l="${b.key}"]`);
+      const lab = row.querySelector(q("data-l", b.key));
       if (lab) lab.textContent = b.vol != null ? b.vol : "\u2014";
     });
   }
 
   _bind(rows) {
+    // a band key is free YAML text: quoted for the attribute selector
+    const q = (a, k) => `[${a}="${String(k).replace(/["\\]/g, "\\$&").replace(/\n/g, "\\a ")}"]`;
     rows.querySelectorAll("input[type=time]").forEach((inp) => {
       inp.onchange = () => this._setStart(inp.dataset.e, inp.value);
     });
@@ -5801,13 +5829,13 @@ class SupernotifyBandsCard extends SnCard {
       if (!inp.dataset.e) { inp.disabled = true; return; }
       inp.oninput = () => {
         this._dragging = true;
-        const l = rows.querySelector(`[data-l="${inp.dataset.k}"]`);
+        const l = rows.querySelector(q("data-l", inp.dataset.k));
         if (l) l.textContent = inp.value;
         // Mostra/nasconde subito il badge "niente voce" senza aspettare il re-render.
         const mute = +inp.value === 0;
-        const badge = rows.querySelector(`[data-m="${inp.dataset.k}"]`);
+        const badge = rows.querySelector(q("data-m", inp.dataset.k));
         if (badge) badge.hidden = !mute;
-        const row = rows.querySelector(`[data-row="${inp.dataset.k}"]`);
+        const row = rows.querySelector(q("data-row", inp.dataset.k));
         if (row) row.classList.toggle("mute", mute);
       };
       inp.onchange = () => {
@@ -7747,7 +7775,9 @@ const snStatsDaily = {
   },
 
   get(hass, startMs) {
-    if (this.busy) return this.busy;
+    // a reading under way may be for another window (overview 30 days, stats 7-90): wait for it, then
+    // answer for this one - from the memo when it covers it, else with a reading of its own
+    if (this.busy) return this.busy.catch(() => {}).then(() => this.get(hass, startMs));
     if (!snAccess(hass).archive) {
       this.busy = this._counters(hass, startMs).finally(() => { this.busy = null; });
       return this.busy;
@@ -8344,7 +8374,8 @@ class SupernotifyStatsCard extends SnCard {
       const sub = upd
         ? `${T.st_installed} ${snEsc(inst)} → ${T.st_latest} <b>${snEsc(latest)}</b>`
         : `${snEsc(inst)} · ${T.st_latest} ${snEsc(latest)}`;
-      const href = a.release_url ? ` href="${snEsc(a.release_url)}" target="_blank" rel="noopener"` : "";
+      const url = snSafeUrl(a.release_url);
+      const href = url ? ` href="${snEsc(url)}" target="_blank" rel="noopener"` : "";
       return `<a class="vbox"${href}>${icon}<div><b>${snEsc(name)}</b><div class="sm">${sub}</div></div>${badge}</a>`;
     };
     el.innerHTML =

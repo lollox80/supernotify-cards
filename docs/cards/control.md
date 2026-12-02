@@ -120,8 +120,9 @@ SuperNotify accepted the message; when it fails the text stays in the box and th
 **Pausing everything.** In the panel, *Everything* or *Until I resume* shows what it means above the
 button (alarms and critical alerts reach no one / the pause does not end on its own), the button says
 so (*Silence everything, critical too*) and a second tap confirms. While such a pause is in force the
-head says it in red, with its end and *Resume*. A pause of one channel, one priority
-or one notification is a narrow choice and stays on the tile only. The panel takes the keyboard focus
+head says it, with its end and *Resume*: in red when everything is silenced, in orange when non-critical
+notifications are paused (see the table above). A pause of one channel, one priority or one notification is
+a narrow choice: the head stays green and names it on the line under it. The panel takes the keyboard focus
 when it opens; Esc closes it.
 
 **The pause panel is safe to hand to anyone** (control 0.46.0). Every time it opens it starts from
