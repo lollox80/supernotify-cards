@@ -278,7 +278,12 @@ const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0);
 const inMonth = cy.filter((c) => c.start >= m0.getTime() && c.end < NOW - 30 * MIN).length;
 ok(sheet.querySelectorAll(".bars .b").length === inMonth, `una barra per ciclo del mese (${sheet.querySelectorAll(".bars .b").length}/${inMonth})`);
 ok(sheet.querySelectorAll(".bars .b.anom").length === (long.start >= m0.getTime() ? 1 : 0), "il ciclo da 22 h in arancio");
-ok(sheet.querySelector(".bars .b.short") && sheet.querySelector(".bars .b.long"), "corti e lunghi di colori diversi");
+// the bars are this month's cycles only: in the first days of a month the long ones (2-9 days ago) are not
+// there yet, so each colour is expected only when a cycle of that kind falls in the month
+const inM = cy.filter((c) => c.start >= m0.getTime() && c.end < NOW - 30 * MIN && c.end - c.start < 20 * H);
+const hasShort = inM.some((c) => c.end - c.start <= 90 * MIN), hasLong = inM.some((c) => c.end - c.start >= 140 * MIN);
+ok((!hasShort || sheet.querySelector(".bars .b.short")) && (!hasLong || sheet.querySelector(".bars .b.long")),
+  `corti e lunghi di colori diversi (nel mese: corti ${hasShort}, lunghi ${hasLong})`);
 ok(/Corti · media/.test(txt(sheet.querySelector(".leg"))) && /Lunghi · media 2\sh\s30\smin/.test(txt(sheet.querySelector(".leg"))), `legenda con le medie (${txt(sheet.querySelector(".leg"))})`);
 ok(sheet.querySelectorAll(".tb:not(.days) tbody tr").length === 8 && sheet.querySelector(".tb:not(.days) tr.anom"), "tabella degli ultimi cicli, l'anomalo segnato");
 ok(/a ore/.test(txt(sheet)), "dice che i cicli vecchi sono a ore");
