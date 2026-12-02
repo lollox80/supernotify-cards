@@ -23,6 +23,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   from the HACS search; the custom repository is the fallback. The HACS badge says *Default*.
 
 ### Fixed
+- **Bands card (0.22.2) and control card (0.47.2): keys and entity ids kept whole in the page.** A band's key
+  from the YAML and its entity ids went into the page's attributes as they were: a key with a `"` made the card
+  throw on every update. The control card's group pills did the same with their entity ids.
 - **Time bands: a start from an `input_datetime` with date and time.** Its state reads `2026-11-25 22:00:00`:
   the band showed the date, had no start in minutes (sorted at random, never the active band). Only the time
   is used now; a start with no readable time is treated as missing, as an `unknown` one already was.
