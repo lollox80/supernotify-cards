@@ -23,6 +23,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   from the HACS search; the custom repository is the fallback. The HACS badge says *Default*.
 
 ### Fixed
+- **Time bands: a start from an `input_datetime` with date and time.** Its state reads `2026-11-25 22:00:00`:
+  the band showed the date, had no start in minutes (sorted at random, never the active band). Only the time
+  is used now; a start with no readable time is treated as missing, as an `unknown` one already was.
 - **Overview and stats: each gets the days it asked for.** When the stats card and the overview read the daily
   totals at the same moment, the second got the first one's window: the overview could count 90 days of the
   stats card in its 30-day average and in *failed in 30 days*, and the stats card on 30 days could show only the
