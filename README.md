@@ -63,7 +63,7 @@ Each link opens the card's page: screenshot, every option, examples.
 | [control](https://github.com/lollox80/supernotify-cards/blob/main/docs/cards/control.md) | Touch-first control centre: last notification, snooze, do-not-disturb, announce, house modes. |
 | [overview](https://github.com/lollox80/supernotify-cards/blob/main/docs/cards/overview.md) | Health at a glance: version, failures, channels off, snoozes, active scenarios. |
 | [bands](https://github.com/lollox80/supernotify-cards/blob/main/docs/cards/bands.md) | Time bands: start time and voice volume of each part of the day. |
-| [deliveries](https://github.com/lollox80/supernotify-cards/blob/main/docs/cards/deliveries.md) | Every channel with its on/off switch and when it starts. |
+| [deliveries](https://github.com/lollox80/supernotify-cards/blob/main/docs/cards/deliveries.md) | Every channel with its on/off switch and when it starts; administrators can edit the deliveries (SuperNotify 2.20+). |
 | [transports](https://github.com/lollox80/supernotify-cards/blob/main/docs/cards/transports.md) | The integrations behind the channels, with error counts. |
 | [recipients](https://github.com/lollox80/supernotify-cards/blob/main/docs/cards/recipients.md) | People: contact points, presence, last notification received. |
 | [scenarios](https://github.com/lollox80/supernotify-cards/blob/main/docs/cards/scenarios.md) | Scenarios, which are active now, on/off switches. |

@@ -47,6 +47,7 @@ helpers and utility meter, the version checks). On an older SuperNotify stay on 
 | All cards | 2.13 or later |
 | Live scenario state without polling (`scenario_control: {refresh: true}`; with refresh off the cards ask `enquire_active_scenarios` every 30 s) | 2.13 |
 | Channels: how the last send went (`last_outcome`), Critical / High filters in one call (`enquire_archive` `priority`) | 2.14 |
+| Channels: editing the deliveries (administrators) | 2.20 |
 
 The automations card works with any version but needs its manifest generator
 (`tools/genera_vista_automazioni.py`) and a `command_line` sensor, see [its page](cards/automations.md).
