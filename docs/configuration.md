@@ -74,6 +74,14 @@ action that would be refused):
 The numbers from the counter count what was delivered: no duplicates, failures or "nothing sent". The
 statistics need the recorder (on by default) and fill in hour by hour.
 
+### Seeing the cards as a user
+
+An administrator can check what everyone else sees: **View as user** in the [tools card](cards/tools.md) makes
+every card on the dashboard draw as it does for a user who is not an administrator, with a chip at the top of each
+card (*Viewing the cards as a user*) and a button to go back. While it is on, the cards call none of the actions
+kept for administrators. It is kept in this browser only (`localStorage`) and changes nothing for anyone else: the
+button is not there for a user who is not an administrator, and it never gives that user more.
+
 ## Versions
 The bundle has one release version (HACS, this repo's tags) and **each card has its own
 version**, shown in its footer with `show_version: true` and bumped only when that card changes. A card footer that

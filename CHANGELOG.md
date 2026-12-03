@@ -5,6 +5,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Tools (0.5.0): view the cards as a user.** An administrator can see the dashboard as a user who is not one
+  does: **View as user** makes every card draw that variant, with a *Viewing the cards as a user* chip at the top of
+  each and **Back to administrator**. Nothing kept for administrators is called meanwhile. It is kept in this
+  browser only and is not offered to, nor changes anything for, a user who is not an administrator. In all 11
+  languages.
+
 ### Changed
 - **Control card (0.44.0): a head that answers "are notifications arriving?"** across the room. The one word
   *Notifications* in the status bar and the alert at the top became one sentence at the top of the card, on a
