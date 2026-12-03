@@ -5,6 +5,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-03
+
+> **Delivery editor: needs SuperNotify 2.20 or later.** With an older SuperNotify the deliveries card shows an
+> administrator a one-line note instead of the pencils; nothing else changes.
+
 ### Added
 - **Deliveries (0.35.0): edit the deliveries from the card** (SuperNotify 2.20+, administrators). A 📝 on each
   delivery written in the YAML file and **+ New delivery** open an editor with a **Form** tab (transport, enabled,
