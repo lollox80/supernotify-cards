@@ -47,6 +47,7 @@ helpers and utility meter, the version checks). On an older SuperNotify stay on 
 | All cards | 2.13 or later |
 | Live scenario state without polling (`scenario_control: {refresh: true}`; with refresh off the cards ask `enquire_active_scenarios` every 30 s) | 2.13 |
 | Channels: how the last send went (`last_outcome`), Critical / High filters in one call (`enquire_archive` `priority`) | 2.14 |
+| Channels: editing the deliveries (administrators) | 2.20 |
 
 The automations card works with any version but needs its manifest generator
 (`tools/genera_vista_automazioni.py`) and a `command_line` sensor, see [its page](cards/automations.md).
@@ -73,6 +74,14 @@ action that would be refused):
 
 The numbers from the counter count what was delivered: no duplicates, failures or "nothing sent". The
 statistics need the recorder (on by default) and fill in hour by hour.
+
+### Seeing the cards as a user
+
+An administrator can check what everyone else sees: **View as user** in the [tools card](cards/tools.md) makes
+every card on the dashboard draw as it does for a user who is not an administrator, with a chip at the top of each
+card (*Viewing the cards as a user*) and a button to go back. While it is on, the cards call none of the actions
+kept for administrators. It is kept in this browser only (`localStorage`) and changes nothing for anyone else: the
+button is not there for a user who is not an administrator, and it never gives that user more.
 
 ## Versions
 The bundle has one release version (HACS, this repo's tags) and **each card has its own
