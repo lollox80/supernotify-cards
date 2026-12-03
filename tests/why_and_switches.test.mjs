@@ -2,6 +2,7 @@
 // nella card Destinatari, nuova card "Perché?" alimentata da shell_command.
 // 1.0.0: SuperNotify 2.13 - every delivery has its switch (the binary_sensor mirror is ignored), the
 // sensor index + shell_command bridge is gone: the index and the detail are handed to the cards.
+// deliveries 0.35.0: an administrator's card also reads the delivery editor (supernotify/delivery/get).
 import { JSDOM } from "jsdom";
 import fs from "fs";
 import assert from "assert";
@@ -92,7 +93,7 @@ const tts = rows.find((r) => r.textContent.includes("tts"));
 tts.querySelector(".sw input").checked = true; tts.querySelector(".sw input").dispatchEvent(new dom.window.Event("change"));
 // 0.65.0: "undo the changes made by hand" only in the tools card
 assert.ok(!dc.shadowRoot.querySelector(".rstb"), "niente pulsante di ripristino nei canali");
-assert.deepStrictEqual(calls.splice(0), [
+assert.deepStrictEqual(calls.splice(0).filter((c) => !(c[0] === "ws" && c[1] === undefined)), [
   ["svc", "switch", "turn_off", "switch.supernotify_delivery_mobile_push"],
   ["svc", "switch", "turn_on", "switch.supernotify_delivery_tts"],
 ]);

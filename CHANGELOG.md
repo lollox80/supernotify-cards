@@ -5,6 +5,28 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-03
+
+> **Delivery editor: needs SuperNotify 2.20 or later.** With an older SuperNotify the deliveries card shows an
+> administrator a one-line note instead of the pencils; nothing else changes.
+
+### Added
+- **Deliveries (0.35.0): edit the deliveries from the card** (SuperNotify 2.20+, administrators). A 📝 on each
+  delivery written in the YAML file and **+ New delivery** open an editor with a **Form** tab (transport, enabled,
+  alias, action, target, inclusion, priority, fallback, selection rank, target usage, occupancy, title, message, as
+  SuperNotify's schema describes them) and a **YAML** tab with the whole delivery; going from one to the other keeps
+  every key and the `!secret` / `!env_var` / `!include` tags. **Validate** shows SuperNotify's errors by the field;
+  **Save** validates, then saves with the file's revision and says where the backup is. A file changed on disk, a
+  delivery that did not load (the previous file is put back) and comments inside the delivery that the save will
+  drop are said before anything is lost. Deliveries SuperNotify made itself are marked *not in the YAML*. Nothing
+  for a user who is not an administrator; one line for an administrator on an older SuperNotify or when the file
+  can't be edited, with the reason. No delete. In all 11 languages.
+- **Tools (0.5.0): view the cards as a user.** An administrator can see the dashboard as a user who is not one
+  does: **View as user** makes every card draw that variant, with a *Viewing the cards as a user* chip at the top of
+  each and **Back to administrator**. Nothing kept for administrators is called meanwhile. It is kept in this
+  browser only and is not offered to, nor changes anything for, a user who is not an administrator. In all 11
+  languages.
+
 ### Changed
 - **Control card (0.44.0): a head that answers "are notifications arriving?"** across the room. The one word
   *Notifications* in the status bar and the alert at the top became one sentence at the top of the card, on a

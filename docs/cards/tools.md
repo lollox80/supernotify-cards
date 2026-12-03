@@ -19,6 +19,10 @@ with readable answers. No YAML, no Developer tools.
 
 The two clean buttons and the reset ask for a second tap within 4 seconds.
 
+**View the cards as a user** (administrators only) — every card on the dashboard draws as it does for a user who
+is not an administrator, until **Back to administrator** (here or on the chip at the top of each card). In this
+browser only; see [seeing the cards as a user](../configuration.md#seeing-the-cards-as-a-user).
+
 **Ask SuperNotify** — one chip per `enquire_*` action (configuration,
 scenarios, active scenarios, channels by scenario, default channels,
 recipients, who is home, pauses, last notification). The answer opens as a
