@@ -6057,9 +6057,10 @@ class SupernotifyDeliveriesCard extends SnListCard {
         .denote { font-size: 12px; color: ${p.muted}; overflow-wrap: anywhere; }
         .dnew { border: 1.5px solid ${p.brand}; background: ${p.panel}; color: ${p.brandD}; border-radius: 999px; padding: 7px 14px;
                 font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; min-height: 36px; }
-        #ded .ov { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,.45); display: flex; align-items: center;
-                   justify-content: center; padding: 16px; }
-        #ded .sheet { background: ${p.panel}; color: ${p.ink}; border-radius: 18px; width: min(640px, 100%);
+        #ded dialog.ov { border: 0; padding: 0; background: transparent; width: min(640px, calc(100vw - 32px));
+                         max-width: none; max-height: none; overflow: visible; color: inherit; }
+        #ded dialog.ov::backdrop { background: rgba(0,0,0,.45); }
+        #ded .sheet { background: ${p.panel}; color: ${p.ink}; border-radius: 18px; width: 100%;
                       max-height: calc(100vh - 32px); overflow: auto; padding: 16px 18px 18px; box-sizing: border-box;
                       box-shadow: 0 12px 40px rgba(0,0,0,.3); }
         #ded .eh { display: flex; align-items: center; gap: 8px; } #ded .eh b { flex: 1; font-size: 16px; min-width: 0; overflow-wrap: anywhere; }
@@ -6089,7 +6090,7 @@ class SupernotifyDeliveriesCard extends SnListCard {
         #ded .emsg.ok { color: ${p.ok}; } #ded .emsg.err { color: ${p.crit}; }
         #ded .eact { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 14px; }
         @media (max-width: 600px) {
-          #ded .ov { align-items: flex-end; padding: 0; }
+          #ded dialog.ov { width: 100%; margin: auto 0 0; }
           #ded .sheet { width: 100%; border-radius: 18px 18px 0 0; max-height: 92vh; }
           #ded .fr { grid-template-columns: minmax(0, 1fr); } #ded .fe { grid-column: 1; }
         }`;
@@ -6483,7 +6484,15 @@ class SupernotifyDeliveriesCard extends SnListCard {
     const all = Object.entries(ed.errors || {}).flatMap(([n, list]) => (list || []).map((x) => `${n}${x.path ? ` › ${x.path}` : ""}: ${x.message}`));
     const warn = !ed.isNew && (d.with_comments || []).includes(ed.name) ? `<div class="ewarn">⚠ ${esc(T.de_comments)}</div>` : "";
     const msg = ed.busy === "check" ? T.de_checking : ed.busy === "save" ? T.de_saving : ed.msg && ed.msg.text;
-    box.innerHTML = snIconify(`<div class="ov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="edT">
+    // 1.5.0: a native <dialog> opened with showModal() sits in the page's top layer, so the card's containers
+    // (container queries, the dashboard's sections) can't clip it or pin it to the card, and Esc closes it
+    let dlg = box.querySelector("dialog.ov");
+    if (!dlg) {
+      box.innerHTML = `<dialog class="ov" aria-labelledby="edT"></dialog>`;
+      dlg = box.querySelector("dialog.ov");
+      dlg.addEventListener("cancel", (e) => { e.preventDefault(); if (this._ed && !this._ed.busy) this._edClose(); });
+    }
+    dlg.innerHTML = snIconify(`<div class="sheet">
       <div class="eh"><b id="edT">📝 ${esc(title)}</b><button class="x" type="button" data-a="cancel" aria-label="${esc(T.de_close)}"${busy ? " disabled" : ""}>✕</button></div>
       ${d.file ? `<div class="ef">${esc(T.de_file)}: ${esc(d.file)}</div>` : ""}${warn}
       <div class="etabs" role="tablist">${["form", "yaml"].map((t) => `<button type="button" class="etab" role="tab" data-tab="${t}" aria-selected="${ed.tab === t}"${busy ? " disabled" : ""}>${esc(T["de_" + t])}</button>`).join("")}</div>
@@ -6494,7 +6503,8 @@ class SupernotifyDeliveriesCard extends SnListCard {
         <button type="button" class="eb" data-a="cancel"${busy ? " disabled" : ""}>${esc(ed.msg && ed.msg.cls === "ok" && !ed.yamlDirty ? T.de_close : T.de_cancel)}</button>
         <button type="button" class="eb" data-a="validate"${busy || !ed.obj ? " disabled" : ""}>${esc(T.de_validate)}</button>
         <button type="button" class="eb pri" data-a="save"${busy || !ed.obj ? " disabled" : ""}>${esc(T.de_save)}</button></div>
-    </div></div>`, this._config);
+    </div>`, this._config);
+    if (!dlg.open && typeof dlg.showModal === "function") { try { dlg.showModal(); } catch (_) { /* not connected yet */ } }
     const ta = box.querySelector("#edYaml");
     if (ta) ta.value = ed.yaml;
   }
