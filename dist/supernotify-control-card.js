@@ -20,14 +20,14 @@ const VERSION = "1.5.0"; // bundle / HACS release
  * without a bump here.
  */
 const SN_CARD_VERSIONS = {
-  control: "0.47.2",
+  control: "0.47.3",
   overview: "0.42.2",
-  bands: "0.22.2",
+  bands: "0.22.3",
   deliveries: "0.35.0",
   transports: "0.28.0",
-  recipients: "0.32.0",
-  scenarios: "0.34.1",
-  simulator: "0.19.0",
+  recipients: "0.32.1",
+  scenarios: "0.34.2",
+  simulator: "0.19.1",
   composer: "0.26.0",
   automations: "0.23.2",
   stats: "0.35.2",
@@ -4576,9 +4576,10 @@ class SupernotifyControlCard extends SnCard {
   _icon(ic) {
     // mdi:* renders as ha-icon; anything else (emoji, text) renders as-is,
     // matching the prototype's emoji tiles.
+    // T-017: the icon comes from the configuration - escaped (emoji and mdi: names stay the same)
     return ic && ic.startsWith("mdi:")
-      ? `<ha-icon class="ti" icon="${ic}"></ha-icon>`
-      : `<span class="ti">${ic || "⚙️"}</span>`;
+      ? `<ha-icon class="ti" icon="${snEsc(ic)}"></ha-icon>`
+      : `<span class="ti">${snEsc(ic || "⚙️")}</span>`;
   }
 
   _tileDef(t) {
@@ -5887,7 +5888,7 @@ class SupernotifyBandsCard extends SnCard {
         const isAct = b.key === active;
         const isMute = b.vol === 0;
         return `<div class="row ${isAct ? "act" : ""} ${isMute ? "mute" : ""}" data-row="${snEsc(b.key)}">
-        <div class="who"><b>${b.icon} ${snEsc(b.name)}</b> <span class="badge" data-now ${isAct ? "" : "hidden"}>${T.now}</span><span class="badge mute" data-m="${snEsc(b.key)}" ${isMute ? "" : "hidden"}>\u{1F507} ${T.no_voice}</span>
+        <div class="who"><b>${snEsc(b.icon)} ${snEsc(b.name)}</b> <span class="badge" data-now ${isAct ? "" : "hidden"}>${T.now}</span><span class="badge mute" data-m="${snEsc(b.key)}" ${isMute ? "" : "hidden"}>\u{1F507} ${T.no_voice}</span>
           <div class="rng">${T.until} ${next.hhmm || "\u2014"}${i === bands.length - 1 ? " \u00b7 " + T.crosses : ""}</div>
         </div>
         <input type="time" value="${b.hhmm}" data-e="${snEsc(b.start)}" aria-label="${snEsc(b.name)} - ${T.start}" title="${T.start}">
@@ -7197,9 +7198,10 @@ const SN_SCENARIO_ICONS = {
 
 // 1.0.0: `icons: {scenario_name: "🔔"}` in the scenarios / simulator card config sets an icon
 // for a scenario of your own; the built-in list only knows SuperNotify's examples
+// T-017: returned as HTML (both callers put it in the page), so an icon of your own is escaped
 function snScenarioIcon(config, name) {
   const own = config && config.icons;
-  return (own && own[name]) || SN_SCENARIO_ICONS[name] || "🎬";
+  return snEsc((own && own[name]) || SN_SCENARIO_ICONS[name] || "🎬");
 }
 
 class SupernotifyScenariosCard extends SnCard {

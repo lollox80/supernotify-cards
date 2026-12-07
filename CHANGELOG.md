@@ -5,6 +5,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- **Control card (0.47.3), bands card (0.22.3), scenarios (0.34.2) and simulator (0.19.1): icons from the
+  configuration kept as text.** A tile's `icon`, a band's `icon` and the `icons:` of the scenarios and simulator
+  cards went into the page as HTML: markup or a `"` in them broke the card. Emoji and `mdi:` icons look the same.
+  Recipients 0.32.1: no change of its own (it shares the code of the scenario icons).
+
 ## [1.5.0] - 2026-12-03
 
 > **Delivery editor: needs SuperNotify 2.20 or later.** With an older SuperNotify the deliveries card shows an
