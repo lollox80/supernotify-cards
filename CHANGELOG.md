@@ -18,6 +18,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Deliveries (0.35.2): the YAML tab reads every key as written.** A `__proto__:` key was dropped without a word,
   `toString` or `constructor` inside `{ }` were refused as written twice, and a quoted key with an escape in it
   (`'a''b':`, `"a\"b":`) on the first line or after `- ` was not read as a key.
+- **Deliveries (0.35.3): a `#` in a single-quoted value after `''` is text.** `title: 'it''s # here'` was cut at
+  the `#` as if a comment started there and refused as a value not closed.
 
 ## [1.5.0] - 2026-12-03
 

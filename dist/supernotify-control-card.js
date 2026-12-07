@@ -23,7 +23,7 @@ const SN_CARD_VERSIONS = {
   control: "0.47.3",
   overview: "0.42.2",
   bands: "0.22.3",
-  deliveries: "0.35.2",
+  deliveries: "0.35.3",
   transports: "0.28.0",
   recipients: "0.32.1",
   scenarios: "0.34.2",
@@ -6667,6 +6667,7 @@ function snYamlUncomment(s) {
     const c = s[i];
     if (q) {
       if (q === '"' && c === "\\") i++;
+      else if (q === "'" && c === "'" && s[i + 1] === "'") i++; // '' is a quote inside the text
       else if (c === q) q = null;
     } else if ((c === '"' || c === "'") && (i === 0 || /[\s[{,:-]/.test(s[i - 1]))) q = c;
     else if (c === "#" && (i === 0 || /\s/.test(s[i - 1]))) return s.slice(0, i).replace(/\s+$/, "");
