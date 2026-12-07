@@ -23,7 +23,7 @@ const SN_CARD_VERSIONS = {
   control: "0.47.3",
   overview: "0.42.2",
   bands: "0.22.3",
-  deliveries: "0.35.0",
+  deliveries: "0.35.1",
   transports: "0.28.0",
   recipients: "0.32.1",
   scenarios: "0.34.2",
@@ -6600,7 +6600,8 @@ function snYamlPlainOk(s) {
 function snYamlStr(s, ind) {
   if (snYamlPlainOk(s)) return s;
   // text on several lines as a `|` block (templates read better), when it reads back the same
-  if (s.includes("\n") && !/[\r\u0000-\u0008\u000b-\u001f\u007f]/.test(s) && !/^[ \t]/.test(s)
+  // (not for line breaks alone: an empty `|` block reads back as "")
+  if (s.includes("\n") && /[^\n]/.test(s) && !/[\r\u0000-\u0008\u000b-\u001f\u007f]/.test(s) && !/^[ \t]/.test(s)
     && !s.split("\n").some((l) => l && !l.trim())) {
     const body = s.replace(/\n+$/, "");
     const tail = s.length - body.length;
@@ -6747,6 +6748,8 @@ function snYamlFlow(s, i, line, stop) {
 /** YAML text (one delivery's settings) as JSON; throws an Error saying which line is wrong. */
 function snYamlParse(text) {
   const raw = String(text == null ? "" : text).replace(/\r\n?/g, "\n").split("\n");
+  // the text's own last line break ends its last line, it is not one more (blank) line: a `|+` block read it as one
+  if (raw.length > 1 && raw[raw.length - 1] === "") raw.pop();
   let i = 0;
   let over = null; // the rest of a "- " line, read as if it started at its own column
   const lineAt = (k) => {

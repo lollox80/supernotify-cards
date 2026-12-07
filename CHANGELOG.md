@@ -12,6 +12,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Recipients 0.32.1: no change of its own (it shares the code of the scenario icons).
 - **Stats card (0.35.3): a priority of your own kept as text in the insights.** SuperNotify accepts priorities
   of your own; the most used one went into the insights as HTML.
+- **Deliveries (0.35.1): the delivery editor's YAML tab keeps a text's line breaks.** A `|+` block at the end of
+  the YAML took one more line break each time the delivery went through the tab, and a text that is only a line
+  break was written as an empty block and read back empty.
 
 ## [1.5.0] - 2026-12-03
 
