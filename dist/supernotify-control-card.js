@@ -23,7 +23,7 @@ const SN_CARD_VERSIONS = {
   control: "0.47.3",
   overview: "0.42.2",
   bands: "0.22.3",
-  deliveries: "0.35.1",
+  deliveries: "0.35.2",
   transports: "0.28.0",
   recipients: "0.32.1",
   scenarios: "0.34.2",
@@ -6581,6 +6581,16 @@ const SN_YAML_NULL = /^(~|null|Null|NULL)$/;
 const SN_YAML_INT = /^[-+]?(0|[1-9][0-9_]*)$/;
 const SN_YAML_FLOAT = /^[-+]?([0-9][0-9_]*)?\.[0-9_]*([eE][-+]?[0-9]+)?$|^[-+]?[0-9][0-9_]*[eE][-+]?[0-9]+$/;
 
+// a line that starts with a key: plain, or quoted (with its escapes: 'a''b', "a\"b")
+const SN_YAML_KEY_LINE = /^("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s"'[{][^]*?):( |$)/;
+
+/** A key read from the text, as an own key of the map (`__proto__` too) - false when it is already there. */
+function snYamlPut(out, key, v) {
+  if (Object.prototype.hasOwnProperty.call(out, key)) return false;
+  Object.defineProperty(out, key, { value: v, enumerable: true, writable: true, configurable: true });
+  return true;
+}
+
 /** {"!secret": "name"} and the like: the tag, else null. */
 function snYamlTagOf(v) {
   if (!v || typeof v !== "object" || Array.isArray(v)) return null;
@@ -6729,8 +6739,7 @@ function snYamlFlow(s, i, line, stop) {
         let v = null;
         if (s[i] === ":") { const [x, j2] = snYamlFlow(s, i + 1, line, ",}"); v = x; i = j2; }
         const key = String(k);
-        if (key in out) throw snYamlErr(`${key} is there twice`, line);
-        out[key] = v;
+        if (!snYamlPut(out, key, v)) throw snYamlErr(`${key} is there twice`, line);
       }
       while (s[i] === " ") i++;
       if (s[i] === ",") i++;
@@ -6782,7 +6791,7 @@ function snYamlParse(text) {
       const rest = l.content.slice(1).trimStart();
       if (!rest) { next(); out.push(block(n)); continue; }
       const col = n + (l.content.length - rest.length);
-      if (/^-( |$)/.test(rest) || /^("[^"]*"|'[^']*'|[^\s"'[{][^]*?):( |$)/.test(rest) && !/^[|>]/.test(rest)) {
+      if (/^-( |$)/.test(rest) || SN_YAML_KEY_LINE.test(rest) && !/^[|>]/.test(rest)) {
         over = { i: l.i, indent: col, content: rest };
         out.push(block(col - 1));
       } else {
@@ -6815,8 +6824,8 @@ function snYamlParse(text) {
       if (!rest) {
         const nx = peek();
         // a list may sit at the same indent as its key
-        out[key] = nx && nx.indent === n && /^-( |$)/.test(nx.content) ? seq(n) : block(n);
-      } else out[key] = value(rest, n, l.i + 1);
+        snYamlPut(out, key, nx && nx.indent === n && /^-( |$)/.test(nx.content) ? seq(n) : block(n));
+      } else snYamlPut(out, key, value(rest, n, l.i + 1));
     }
     const l = peek();
     if (l && l.indent > n) throw snYamlErr("unexpected indentation (text over several lines needs | or quotes)", l.i + 1);
@@ -6879,7 +6888,7 @@ function snYamlParse(text) {
   if (!first) return null;
   let out;
   if (/^-( |$)/.test(first.content)) out = seq(first.indent);
-  else if (/^("[^"]*"|'[^']*'|[^\s"'[{][^]*?):( |$)/.test(first.content) && !/^[|>!&*]/.test(first.content)) out = map(first.indent);
+  else if (SN_YAML_KEY_LINE.test(first.content) && !/^[|>!&*]/.test(first.content)) out = map(first.indent);
   else { next(); out = value(first.content, -1, first.i + 1); }
   const l = peek();
   if (l) throw snYamlErr("unexpected text after the end", l.i + 1);

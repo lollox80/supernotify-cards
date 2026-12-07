@@ -15,6 +15,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Deliveries (0.35.1): the delivery editor's YAML tab keeps a text's line breaks.** A `|+` block at the end of
   the YAML took one more line break each time the delivery went through the tab, and a text that is only a line
   break was written as an empty block and read back empty.
+- **Deliveries (0.35.2): the YAML tab reads every key as written.** A `__proto__:` key was dropped without a word,
+  `toString` or `constructor` inside `{ }` were refused as written twice, and a quoted key with an escape in it
+  (`'a''b':`, `"a\"b":`) on the first line or after `- ` was not read as a key.
 
 ## [1.5.0] - 2026-12-03
 
