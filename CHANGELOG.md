@@ -10,6 +10,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   configuration kept as text.** A tile's `icon`, a band's `icon` and the `icons:` of the scenarios and simulator
   cards went into the page as HTML: markup or a `"` in them broke the card. Emoji and `mdi:` icons look the same.
   Recipients 0.32.1: no change of its own (it shares the code of the scenario icons).
+- **Stats card (0.35.3): a priority of your own kept as text in the insights.** SuperNotify accepts priorities
+  of your own; the most used one went into the insights as HTML.
 
 ## [1.5.0] - 2026-12-03
 

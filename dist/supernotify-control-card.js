@@ -30,7 +30,7 @@ const SN_CARD_VERSIONS = {
   simulator: "0.19.1",
   composer: "0.26.0",
   automations: "0.23.2",
-  stats: "0.35.2",
+  stats: "0.35.3",
   archive: "0.47.0",
   appliances: "0.3.2",
   tools: "0.5.0",
@@ -9134,7 +9134,7 @@ class SupernotifyStatsCard extends SnCard {
       }
       const prioTot = Object.values(d.prioCount).reduce((a, b) => a + b, 0);
       const topPrio = Object.keys(d.prioCount).sort((a, b) => d.prioCount[b] - d.prioCount[a])[0];
-      if (topPrio && prioTot) out.push(this._t("st_i_prio", { p: Math.round((d.prioCount[topPrio] / prioTot) * 100), prio: (T["prio_" + topPrio] || topPrio).toLowerCase() }));
+      if (topPrio && prioTot) out.push(this._t("st_i_prio", { p: Math.round((d.prioCount[topPrio] / prioTot) * 100), prio: snEsc((T["prio_" + topPrio] || topPrio).toLowerCase()) }));
     }
     if (d.mp7 > 0 && d.m7 >= 0) {
       const tr = Math.round(((d.m7 - d.mp7) / d.mp7) * 100);
