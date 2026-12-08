@@ -22,7 +22,7 @@ const VERSION = "1.5.0"; // bundle / HACS release
 const SN_CARD_VERSIONS = {
   control: "0.47.4",
   overview: "0.42.2",
-  bands: "0.22.4",
+  bands: "0.22.5",
   deliveries: "0.35.3",
   transports: "0.28.0",
   recipients: "0.32.1",
@@ -5881,6 +5881,8 @@ class SupernotifyBandsCard extends SnCard {
     const T = snT(this._config, this._hass);
     const rows = this.shadowRoot.getElementById("rows");
     if (!rows) return; // 0.68.0: nothing drawn yet (no bands configured)
+    // a band crosses midnight when the next one starts at an earlier time of day (a single band: all day)
+    const crosses = (b, next) => b.min !== null && next.min !== null && (next === b || next.min < b.min);
 
     // Build the row DOM once. Home Assistant calls `set hass` on every state
     // change in the system, so rebuilding here would tear down the
@@ -5894,7 +5896,7 @@ class SupernotifyBandsCard extends SnCard {
         const isMute = b.vol === 0;
         return `<div class="row ${isAct ? "act" : ""} ${isMute ? "mute" : ""}" data-row="${snEsc(b.key)}">
         <div class="who"><b>${snEsc(b.icon)} ${snEsc(b.name)}</b> <span class="badge" data-now ${isAct ? "" : "hidden"}>${T.now}</span><span class="badge mute" data-m="${snEsc(b.key)}" ${isMute ? "" : "hidden"}>\u{1F507} ${T.no_voice}</span>
-          <div class="rng">${T.until} ${next.hhmm || "\u2014"}${i === bands.length - 1 ? " \u00b7 " + T.crosses : ""}</div>
+          <div class="rng">${T.until} ${next.hhmm || "\u2014"}${crosses(b, next) ? " \u00b7 " + T.crosses : ""}</div>
         </div>
         <input type="time" value="${b.hhmm}" data-e="${snEsc(b.start)}" aria-label="${snEsc(b.name)} - ${T.start}" title="${T.start}">
         <input type="range" class="volwrap" min="0" max="100" value="${b.vol != null ? b.vol : 0}" data-e="${snEsc(b.volume || "")}" data-k="${snEsc(b.key)}" aria-label="${snEsc(b.name)} - ${T.volume}" title="${T.volume}">
@@ -5924,7 +5926,7 @@ class SupernotifyBandsCard extends SnCard {
       const rng = row.querySelector(".rng");
       if (rng) {
         rng.textContent = `${T.until} ${next.hhmm || "\u2014"}`
-          + (i === bands.length - 1 ? " \u00b7 " + T.crosses : "");
+          + (crosses(b, next) ? " \u00b7 " + T.crosses : "");
       }
       const ti = row.querySelector("input[type=time]");
       if (ti && ti !== focused && ti.value !== b.hhmm) ti.value = b.hhmm;

@@ -23,6 +23,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Bands card (0.22.4) and control card (0.47.4): two bands on the same start time.** The first of them was
   taken as in force all day long, so a later band that had begun (an evening at 20:00 after two bands at 08:00)
   was never shown as the active one. A band now lasts until the next band with another start time.
+- **Bands card (0.22.5): "crosses midnight" on the band that does.** It went on the last band of the list
+  whatever its times: with a late night at 01:00 the late night (01:00 to 07:00) said it and the evening
+  (20:00 to 01:00) did not.
 - **Archive (0.47.1): the critical / high list has every notification its chip counts.** The chip counts the
   whole first day of the 31, the list (SuperNotify 2.14+) was read from that hour of the day only: what came
   earlier that day was counted and not listed. The list is read from the start of that day.
