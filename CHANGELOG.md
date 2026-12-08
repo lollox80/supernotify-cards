@@ -17,6 +17,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Composer (0.26.1): the channels picked stay shown after a redraw.** Switching dark/light mode or the theme
   drew the channel chips again unpicked, but Send still went to the channels picked before, also to one switched
   off in the meantime. The chips now show the pick; a channel no longer offered leaves it.
+- **Status badge, pause tile feature and overview (0.42.3): no "until" when a pause has no end.** With a pause
+  until resumed next to one with an end, they said "paused until" the end of the other one, as if everything
+  started again then. The control card already said "until resumed".
 - **Automations card (0.23.3): a switch that could not turn an automation on or off goes back.** It stayed
   moved when the call failed (connection lost, no permission); now it goes back and its tooltip says why, as the
   switches of the other cards do since 1.0.0.

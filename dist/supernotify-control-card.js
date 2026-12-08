@@ -21,7 +21,7 @@ const VERSION = "1.5.0"; // bundle / HACS release
  */
 const SN_CARD_VERSIONS = {
   control: "0.47.4",
-  overview: "0.42.2",
+  overview: "0.42.3",
   bands: "0.22.6",
   deliveries: "0.35.4",
   transports: "0.28.0",
@@ -1185,7 +1185,8 @@ function snNativeHealth(hass, snoozes, opts) {
 }
 /** "Paused until 18:30" for live pauses (snLiveSnoozes), as in snNativeHealth. */
 function snPauseText(hass, live, T) {
-  const end = live.map((x) => x._end).filter(Boolean).sort((a, b) => b - a)[0];
+  // a pause with no end (until resumed): no "until" (it said the end of the others)
+  const end = live.some((x) => !x._end) ? null : live.map((x) => x._end).sort((a, b) => b - a)[0];
   const hm = end ? snSnzUntil(end, hass) : "";
   return hm ? `${T.paused} ${T.until} ${hm}` : T.paused;
 }
@@ -5578,7 +5579,8 @@ class SupernotifyOverviewCard extends SnCard {
       : esc(T.ov_all_on);
     const chStat = stat(T.ov_k_channels, dels.length ? `${delsOn}<small> / ${dels.length} ${esc(T.ov_on)}</small>` : "—", chSub);
     const quiet = this._config.quiet_entity ? this._st(this._config.quiet_entity) : null;
-    const lastEnd = snz.map((x) => x._end).filter(Boolean).sort((a, b) => b - a)[0];
+    // 0.42.3: a pause with no end leaves no "until" (it said the end of the others)
+    const lastEnd = snz.some((x) => !x._end) ? null : snz.map((x) => x._end).sort((a, b) => b - a)[0];
     const silSub = [quiet != null ? `${esc(T.dnd)}: ${esc(quiet === "on" ? T.active : T.off)}` : "",
       lastEnd ? `${esc(T.until)} ${esc(snSnzUntil(lastEnd, this._hass))}` : ""].filter(Boolean).join(" · ");
     const silStat = stat(T.ov_k_silence, snz.length ? `${snz.length}<small> ${esc(snW(T, "ov_pauses", snz.length))}</small>` : `<small>${esc(T.ov_no_pause)}</small>`,
