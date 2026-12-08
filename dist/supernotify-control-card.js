@@ -32,7 +32,7 @@ const SN_CARD_VERSIONS = {
   automations: "0.23.2",
   stats: "0.35.3",
   archive: "0.47.1",
-  appliances: "0.3.2",
+  appliances: "0.3.3",
   tools: "0.5.0",
 };
 
@@ -12024,8 +12024,9 @@ const SN_APPL_ACTIONS = { finished: "APPLIANCE_FINISHED_", remind: "APPLIANCE_RE
 // the one entry that is not an appliance (const.py DISCOVERY_TITLE, English only)
 const SN_APPL_DISCOVERY = "Automatic discovery";
 // Autonotify's words for a type, from its translations (en, it), longest first
+// (a word that holds another one of a different type comes before it: "lavasciugatrice" holds "asciugatrice")
 const SN_APPL_WORDS = [
-  ["deumidificatore", "dehumidifier"], ["dehumidifier", "dehumidifier"], ["scaldabagno", "boiler"], ["water heater", "boiler"],
+  ["lavasciugatrice", "washer_dryer"], ["washer/dryer", "washer_dryer"], ["deumidificatore", "dehumidifier"], ["dehumidifier", "dehumidifier"], ["scaldabagno", "boiler"], ["water heater", "boiler"],
   ["boiler", "boiler"],
   ["washer dryer", "washer_dryer"], ["washer-dryer", "washer_dryer"], ["dish washer", "dishwasher"], ["tumble dryer", "dryer"],
   ["washing machine", "washer"], ["lavastoviglie", "dishwasher"], ["piano cottura", "hob"], ["aspirapolvere", "cleaning_robot"],

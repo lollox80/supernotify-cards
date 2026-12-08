@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- **Appliances card (0.3.3): a "Lavasciugatrice" is a washer-dryer.** The Italian name holds "asciugatrice", so
+  the appliance got the dryer's icon and picture; "Washer/Dryer" got the washer's.
 - **Control card (0.47.3), bands card (0.22.3), scenarios (0.34.2) and simulator (0.19.1): icons from the
   configuration kept as text.** A tile's `icon`, a band's `icon` and the `icons:` of the scenarios and simulator
   cards went into the page as HTML: markup or a `"` in them broke the card. Emoji and `mdi:` icons look the same.
