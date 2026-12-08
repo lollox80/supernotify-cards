@@ -31,7 +31,7 @@ const SN_CARD_VERSIONS = {
   composer: "0.26.0",
   automations: "0.23.2",
   stats: "0.35.3",
-  archive: "0.47.0",
+  archive: "0.47.1",
   appliances: "0.3.2",
   tools: "0.5.0",
 };
@@ -3023,8 +3023,10 @@ const snArchivePrio = {
         if (!(c.one && c.sig === sig)) {
           let rows = [];
           if (counts.critical || counts.high) {
+            // from the start of the first day counted, as the daily totals are
+            const day0 = new Date(from); day0.setHours(0, 0, 0, 0);
             const r = await snWS(hass, { type: "call_service", domain: "supernotify", service: "enquire_archive",
-              service_data: { verbosity: "summary", after: from.toISOString(), priority: ["critical", "high"], limit: 5000 },
+              service_data: { verbosity: "summary", after: day0.toISOString(), priority: ["critical", "high"], limit: 5000 },
               return_response: true }, 60000);
             rows = ((r && r.response && r.response.notifications) || []).filter(snIsObj)
               .filter((x) => x.priority === "critical" || x.priority === "high").map(snArchiveLightRow);
