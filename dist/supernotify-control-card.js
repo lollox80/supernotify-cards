@@ -20,9 +20,9 @@ const VERSION = "1.5.0"; // bundle / HACS release
  * without a bump here.
  */
 const SN_CARD_VERSIONS = {
-  control: "0.47.3",
+  control: "0.47.4",
   overview: "0.42.2",
-  bands: "0.22.3",
+  bands: "0.22.4",
   deliveries: "0.35.3",
   transports: "0.28.0",
   recipients: "0.32.1",
@@ -2264,7 +2264,10 @@ function snActiveBand(list) {
   const t = now.getHours() * 60 + now.getMinutes();
   const valid = list.filter((b) => b.min !== null).sort((a, b) => a.min - b.min);
   for (let i = 0; i < valid.length; i++) {
-    const s = valid[i].min, e = valid[(i + 1) % valid.length].min;
+    // the end is the next band with another start: two on the same start are not a whole day long
+    const s = valid[i].min;
+    const nx = valid.find((b) => b.min > s);
+    const e = nx ? nx.min : valid[0].min;
     const hit = s < e ? t >= s && t < e : t >= s || t < e;
     if (hit) return valid[i];
   }

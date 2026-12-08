@@ -20,6 +20,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   (`'a''b':`, `"a\"b":`) on the first line or after `- ` was not read as a key.
 - **Deliveries (0.35.3): a `#` in a single-quoted value after `''` is text.** `title: 'it''s # here'` was cut at
   the `#` as if a comment started there and refused as a value not closed.
+- **Bands card (0.22.4) and control card (0.47.4): two bands on the same start time.** The first of them was
+  taken as in force all day long, so a later band that had begun (an evening at 20:00 after two bands at 08:00)
+  was never shown as the active one. A band now lasts until the next band with another start time.
 
 ## [1.5.0] - 2026-12-03
 
