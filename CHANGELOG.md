@@ -17,6 +17,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Composer (0.26.1): the channels picked stay shown after a redraw.** Switching dark/light mode or the theme
   drew the channel chips again unpicked, but Send still went to the channels picked before, also to one switched
   off in the meantime. The chips now show the pick; a channel no longer offered leaves it.
+- **Automations card (0.23.3): a switch that could not turn an automation on or off goes back.** It stayed
+  moved when the call failed (connection lost, no permission); now it goes back and its tooltip says why, as the
+  switches of the other cards do since 1.0.0.
 - **Appliances card (0.3.3): a "Lavasciugatrice" is a washer-dryer.** The Italian name holds "asciugatrice", so
   the appliance got the dryer's icon and picture; "Washer/Dryer" got the washer's.
 - **Control card (0.47.3), bands card (0.22.3), scenarios (0.34.2) and simulator (0.19.1): icons from the

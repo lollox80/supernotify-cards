@@ -29,7 +29,7 @@ const SN_CARD_VERSIONS = {
   scenarios: "0.34.2",
   simulator: "0.19.1",
   composer: "0.26.1",
-  automations: "0.23.2",
+  automations: "0.23.3",
   stats: "0.35.3",
   archive: "0.47.1",
   appliances: "0.3.3",
@@ -2083,11 +2083,12 @@ function snRowsDelegate(rows, onRow, onSwitch, onOther) {
   }, true); // capture: a change event that does not bubble still gets here
 }
 
-function snToggleSafe(hass, entityId, input) {
+// `call(hass, entityId, on)` in place of snToggle (automations card: automation.turn_on / turn_off)
+function snToggleSafe(hass, entityId, input, call = snToggle) {
   const was = !input.checked;
   const box = input.closest(".sw") || input;
   let p;
-  try { p = snToggle(hass, entityId, input.checked); } catch (e) { p = Promise.reject(e); }
+  try { p = call(hass, entityId, input.checked); } catch (e) { p = Promise.reject(e); }
   return Promise.resolve(p).then(() => {
     if (box.dataset.snErr) { box.removeAttribute("title"); delete box.dataset.snErr; }
   }, (e) => {
@@ -8351,9 +8352,10 @@ class SupernotifyAutomationsCard extends SnCard {
         a.s.toLowerCase().includes(q)));
   }
 
-  _toggle(ent, on) {
-    this._hass.callService("automation", on ? "turn_on" : "turn_off",
-      { entity_id: ent });
+  // 0.23.3: a call that fails puts the switch back and says why (snToggleSafe), no unhandled rejection
+  _toggle(ent, inp) {
+    return snToggleSafe(this._hass, ent, inp, (hass, e, on) =>
+      hass.callService("automation", on ? "turn_on" : "turn_off", { entity_id: e }));
   }
 
   _render() {
@@ -8493,7 +8495,7 @@ class SupernotifyAutomationsCard extends SnCard {
     el.innerHTML = snIconify(html, this._config);
     el.querySelectorAll(".row").forEach((row) => {
       const inp = row.querySelector("input");
-      inp.addEventListener("change", () => this._toggle(row.dataset.e, inp.checked));
+      inp.addEventListener("change", () => this._toggle(row.dataset.e, inp));
       const who = row.querySelector(".who");
       if (who) who.addEventListener("click", () => this._moreInfo(row.dataset.e));
     });
