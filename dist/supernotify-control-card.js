@@ -28,7 +28,7 @@ const SN_CARD_VERSIONS = {
   recipients: "0.32.1",
   scenarios: "0.34.2",
   simulator: "0.19.1",
-  composer: "0.26.0",
+  composer: "0.26.1",
   automations: "0.23.2",
   stats: "0.35.3",
   archive: "0.47.1",
@@ -7875,6 +7875,9 @@ class SupernotifyComposerCard extends SnCard {
     // 1.0.0 (perf): the channels and the scenarios listed once for the whole drawing
     const dlv = this._deliveries();
     const scenN = this._scenNames();
+    // 0.26.1: a redraw (dark/light, theme) keeps the channels picked and shows them picked;
+    // one no longer offered leaves the pick (it went out unseen)
+    this._picked = new Set([...this._picked].filter((n) => dlv.some((d) => d.name === n)));
     this.shadowRoot.innerHTML = snIconify(`
       <style>
         :host { display: block; container-type: inline-size; }
@@ -7941,7 +7944,7 @@ class SupernotifyComposerCard extends SnCard {
               <option value="critical">${T.prio_critical}</option>
             </select>
             <label>${T.channels_lbl}</label>
-            <div id="chips">${dlv.map((d) => `<span class="chip" data-d="${esc(d.name)}" title="${esc(d.name)}">${esc(snDeliveryAlias(this._hass, d.name) || d.name)}</span>`).join("")}</div>
+            <div id="chips">${dlv.map((d) => `<span class="chip${this._picked.has(d.name) ? " sel" : ""}" data-d="${esc(d.name)}" title="${esc(d.name)}">${esc(snDeliveryAlias(this._hass, d.name) || d.name)}</span>`).join("")}</div>
             <label>${T.target_lbl}</label>
             <div id="targetSel"></div>
             <input type="text" id="customTarget" placeholder="${T.custom_target_ph}" style="margin-top:6px">
