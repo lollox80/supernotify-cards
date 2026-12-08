@@ -22,7 +22,7 @@ const VERSION = "1.5.0"; // bundle / HACS release
 const SN_CARD_VERSIONS = {
   control: "0.47.4",
   overview: "0.42.2",
-  bands: "0.22.5",
+  bands: "0.22.6",
   deliveries: "0.35.4",
   transports: "0.28.0",
   recipients: "0.32.1",
@@ -5883,6 +5883,15 @@ class SupernotifyBandsCard extends SnCard {
     if (!rows) return; // 0.68.0: nothing drawn yet (no bands configured)
     // a band crosses midnight when the next one starts at an earlier time of day (a single band: all day)
     const crosses = (b, next) => b.min !== null && next.min !== null && (next === b || next.min < b.min);
+    // the next band with another start, as snActiveBand ends a band (two on the same start: until the one after)
+    const nextOf = (i) => {
+      const b = bands[i];
+      for (let k = 1; k < bands.length; k++) {
+        const n = bands[(i + k) % bands.length];
+        if (b.min === null || n.min !== b.min) return n;
+      }
+      return bands[(i + 1) % bands.length];
+    };
 
     // Build the row DOM once. Home Assistant calls `set hass` on every state
     // change in the system, so rebuilding here would tear down the
@@ -5891,7 +5900,7 @@ class SupernotifyBandsCard extends SnCard {
     const sig = bands.map((b) => b.key + ":" + (b.min === null ? "-" : b.min)).join("|");
     if (rows.dataset.sig !== sig) {
       rows.innerHTML = snIconify(bands.map((b, i) => {
-        const next = bands[(i + 1) % bands.length];
+        const next = nextOf(i);
         const isAct = b.key === active;
         const isMute = b.vol === 0;
         return `<div class="row ${isAct ? "act" : ""} ${isMute ? "mute" : ""}" data-row="${snEsc(b.key)}">
@@ -5912,7 +5921,7 @@ class SupernotifyBandsCard extends SnCard {
     // Patch values in place, never touching whatever has focus.
     const focused = this.shadowRoot.activeElement;
     bands.forEach((b, i) => {
-      const next = bands[(i + 1) % bands.length];
+      const next = nextOf(i);
       const row = rows.querySelector(q("data-row", b.key));
       if (!row) return;
       const isAct = b.key === active;

@@ -28,6 +28,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Bands card (0.22.5): "crosses midnight" on the band that does.** It went on the last band of the list
   whatever its times: with a late night at 01:00 the late night (01:00 to 07:00) said it and the evening
   (20:00 to 01:00) did not.
+- **Bands card (0.22.6): "until" of two bands on the same start.** The first of the two, the one in force, read
+  "until" the start of the other (the same time), while it runs until the next band with another start time; it
+  now says that time, as the second one already did.
 - **Deliveries (0.35.4): a new delivery may be called `constructor`.** The name was refused as already used,
   because every object has one.
 - **Archive (0.47.1): the critical / high list has every notification its chip counts.** The chip counts the
