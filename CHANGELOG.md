@@ -12,6 +12,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   entity for those and showed them off and never run. Without python-slugify the script works as before.
 - **`tools/genera_vista_automazioni.py`: a numeric alias.** An automation with `alias: 2024` stopped the script
   with an error; Home Assistant takes it as the text "2024", and so does the script now.
+- **`tools/genera_vista_automazioni.py`: a numeric `id:` written without quotes.** The script did not find it in
+  the entity registry (where it is text) and fell back to the alias: a renamed automation got the wrong entity id.
 - **Appliances card (0.3.3): a "Lavasciugatrice" is a washer-dryer.** The Italian name holds "asciugatrice", so
   the appliance got the dryer's icon and picture; "Washer/Dryer" got the washer's.
 - **Control card (0.47.3), bands card (0.22.3), scenarios (0.34.2) and simulator (0.19.1): icons from the

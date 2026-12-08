@@ -113,7 +113,8 @@ def collect_automations():
                 found.append({
                     # 2026-12-08: text, as Home Assistant takes it (`alias: 2024` is "2024")
                     "alias": str(auto.get("alias", "(no alias)")),
-                    "id": auto.get("id"),
+                    # 2026-12-08: text too (`id: 1700000000000` unquoted), as the registry's unique_id
+                    "id": None if auto.get("id") is None else str(auto["id"]),
                     "source": source,
                 })
 

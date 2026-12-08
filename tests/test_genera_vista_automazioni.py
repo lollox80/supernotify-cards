@@ -53,6 +53,20 @@ def test_numeric_alias_is_text(monkeypatch, tmp_path):
     assert '"n": "2024"' in (tmp_path / "supernotify" / "automations.json").read_text(encoding="utf-8")
 
 
+def test_numeric_id_found_in_registry(monkeypatch, tmp_path):
+    # `id: 1700000000000` unquoted is an int in YAML; Home Assistant keeps it as the text "1700000000000"
+    # (cv.string) and that is the unique_id in the registry: the renamed entity must be found
+    (tmp_path / "automations.yaml").write_text(
+        "- id: 1700000000000\n  alias: Porta\n  actions: [{action: notify.supernotify}]\n", encoding="utf-8")
+    reg = tmp_path / "core.entity_registry"
+    reg.write_text('{"data": {"entities": [{"platform": "automation", "unique_id": "1700000000000",'
+                   ' "entity_id": "automation.porta_ingresso"}]}}', encoding="utf-8")
+    monkeypatch.setattr(g, "HA_CONFIG_DIR", tmp_path)
+    monkeypatch.setattr(g, "ENTITY_REGISTRY", reg)
+    autos = g.resolve_entity_ids(g.collect_automations())
+    assert autos[0]["entity_id"] == "automation.porta_ingresso"
+
+
 def test_entity_id_from_alias_without_registry(monkeypatch, tmp_path):
     pytest.importorskip("slugify")
     monkeypatch.setattr(g, "ENTITY_REGISTRY", tmp_path / "missing")
