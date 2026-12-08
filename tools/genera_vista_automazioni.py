@@ -111,7 +111,8 @@ def collect_automations():
             blob = json.dumps(auto, default=str)
             if "supernotify" in blob:
                 found.append({
-                    "alias": auto.get("alias", "(no alias)"),
+                    # 2026-12-08: text, as Home Assistant takes it (`alias: 2024` is "2024")
+                    "alias": str(auto.get("alias", "(no alias)")),
                     "id": auto.get("id"),
                     "source": source,
                 })

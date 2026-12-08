@@ -38,6 +38,21 @@ def test_slugify_without_python_slugify(monkeypatch):
     assert g.slugify("Café ouvert") == "cafe_ouvert"
 
 
+def test_numeric_alias_is_text(monkeypatch, tmp_path):
+    # Home Assistant takes `alias: 2024` as the text "2024" (cv.string); the script stopped on .lower()
+    (tmp_path / "automations.yaml").write_text(
+        "- alias: 2024\n  actions: [{action: notify.supernotify}]\n"
+        "- alias: Porta\n  actions: [{action: notify.supernotify}]\n", encoding="utf-8")
+    monkeypatch.setattr(g, "HA_CONFIG_DIR", tmp_path)
+    monkeypatch.setattr(g, "ENTITY_REGISTRY", tmp_path / "missing")
+    monkeypatch.setattr(g, "MANIFEST", tmp_path / "supernotify" / "automations.json")
+    monkeypatch.setattr(g, "OLD_MANIFEST", tmp_path / "www" / "automations.json")
+    autos = g.resolve_entity_ids(g.collect_automations())
+    g.write_manifest(autos)
+    assert [a["entity_id"] for a in autos] == ["automation.2024", "automation.porta"]
+    assert '"n": "2024"' in (tmp_path / "supernotify" / "automations.json").read_text(encoding="utf-8")
+
+
 def test_entity_id_from_alias_without_registry(monkeypatch, tmp_path):
     pytest.importorskip("slugify")
     monkeypatch.setattr(g, "ENTITY_REGISTRY", tmp_path / "missing")
