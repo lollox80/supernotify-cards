@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- **`tools/genera_vista_automazioni.py`: entity ids from an alias as Home Assistant makes them.** With
+  python-slugify (installed with Home Assistant) an alias such as "Temperatura > 30°C", "Prezzo €" or "Straße" gives
+  the entity id Home Assistant gives it (`temperatura_30degc`, not `temperatura_30c`); the automations card found no
+  entity for those and showed them off and never run. Without python-slugify the script works as before.
 - **Appliances card (0.3.3): a "Lavasciugatrice" is a washer-dryer.** The Italian name holds "asciugatrice", so
   the appliance got the dryer's icon and picture; "Washer/Dryer" got the washer's.
 - **Control card (0.47.3), bands card (0.22.3), scenarios (0.34.2) and simulator (0.19.1): icons from the
