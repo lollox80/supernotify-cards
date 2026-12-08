@@ -23,7 +23,7 @@ const SN_CARD_VERSIONS = {
   control: "0.47.4",
   overview: "0.42.2",
   bands: "0.22.5",
-  deliveries: "0.35.3",
+  deliveries: "0.35.4",
   transports: "0.28.0",
   recipients: "0.32.1",
   scenarios: "0.34.2",
@@ -6330,7 +6330,9 @@ class SupernotifyDeliveriesCard extends SnListCard {
     if (!ed.isNew) return "";
     const d = this._deData() || {};
     if (!SN_DE_NAME.test(ed.name)) return T.de_name_bad;
-    if ((d.deliveries && ed.name in d.deliveries) || (d.ui_deliveries && ed.name in d.ui_deliveries)) return T.de_name_taken;
+    // own keys only: "constructor" is a valid name, not one every object has
+    const has = (o) => !!o && Object.prototype.hasOwnProperty.call(o, ed.name);
+    if (has(d.deliveries) || has(d.ui_deliveries)) return T.de_name_taken;
     return "";
   }
 

@@ -26,6 +26,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Bands card (0.22.5): "crosses midnight" on the band that does.** It went on the last band of the list
   whatever its times: with a late night at 01:00 the late night (01:00 to 07:00) said it and the evening
   (20:00 to 01:00) did not.
+- **Deliveries (0.35.4): a new delivery may be called `constructor`.** The name was refused as already used,
+  because every object has one.
 - **Archive (0.47.1): the critical / high list has every notification its chip counts.** The chip counts the
   whole first day of the 31, the list (SuperNotify 2.14+) was read from that hour of the day only: what came
   earlier that day was counted and not listed. The list is read from the start of that day.
