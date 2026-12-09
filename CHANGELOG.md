@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- **Bands card (0.22.7): a cleared time field sends nothing.** It called `input_datetime.set_datetime` with the
+  time `:00`, which Home Assistant refuses.
 - **`tools/genera_vista_automazioni.py`: entity ids from an alias as Home Assistant makes them.** With
   python-slugify (installed with Home Assistant) an alias such as "Temperatura > 30°C", "Prezzo €" or "Straße" gives
   the entity id Home Assistant gives it (`temperatura_30degc`, not `temperatura_30c`); the automations card found no

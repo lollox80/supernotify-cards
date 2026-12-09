@@ -22,7 +22,7 @@ const VERSION = "1.5.0"; // bundle / HACS release
 const SN_CARD_VERSIONS = {
   control: "0.47.4",
   overview: "0.42.3",
-  bands: "0.22.6",
+  bands: "0.22.7",
   deliveries: "0.35.4",
   transports: "0.28.0",
   recipients: "0.32.1",
@@ -5802,6 +5802,7 @@ class SupernotifyBandsCard extends SnCard {
   }
 
   _setStart(entity, hhmm) {
+    if (!hhmm) return; // a cleared time field is not a time
     this._hass.callService("input_datetime", "set_datetime", {
       entity_id: entity, time: hhmm + ":00",
     });
