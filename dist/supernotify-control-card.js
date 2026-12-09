@@ -29,7 +29,7 @@ const SN_CARD_VERSIONS = {
   scenarios: "0.34.2",
   simulator: "0.19.1",
   composer: "0.26.1",
-  automations: "0.23.3",
+  automations: "0.23.4",
   stats: "0.35.3",
   archive: "0.47.1",
   appliances: "0.3.3",
@@ -8445,6 +8445,7 @@ class SupernotifyAutomationsCard extends SnCard {
     const items = this._items();
     const cats = this._cats(items);
     const offCount = items.filter((a) => !(a.st && a.st.state === "on")).length;
+    this._offCount = offCount;
     const chip = (label, val, n) =>
       `<span class="chip ${this._cat === val ? "sel" : ""}" data-c="${snEsc(val || "")}">${snEsc(label)} · ${n}</span>`;
     el.innerHTML = snIconify(chip(T.aut_all, null, items.length) +
@@ -8516,6 +8517,8 @@ class SupernotifyAutomationsCard extends SnCard {
       const lt = row.querySelector(".lt");
       if (lt) lt.innerText = this._rel(st.attributes.last_triggered);
     });
+    // the "disabled only" count follows too; drawn again only when it changes (focus stays on the chips)
+    if (this._items().filter((a) => !(a.st && a.st.state === "on")).length !== this._offCount) this._renderChips();
   }
 }
 customElements.define("supernotify-automations-card", SupernotifyAutomationsCard);

@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- **Automations card (0.23.4): the "disabled only" chip counts what is disabled now.** It kept the number of the
+  first draw while the rows below followed the switches.
 - **Bands card (0.22.7): a cleared time field sends nothing.** It called `input_datetime.set_datetime` with the
   time `:00`, which Home Assistant refuses.
 - **`tools/genera_vista_automazioni.py`: entity ids from an alias as Home Assistant makes them.** With
