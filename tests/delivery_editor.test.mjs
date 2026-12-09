@@ -254,6 +254,28 @@ ok(sv3 && Object.keys(sv3.deliveries).join(",") === "mobile_push,mail,plain,door
 ok(/^Saved, SuperNotify reloaded$/.test(txt($(c, "#ded .emsg"))), "nuova: salvata (senza backup)");
 $(c, '#ded [data-a="cancel"]').click();
 
+// refused or failed calls (2026-12-09): said in words, the dialog stays with the buttons usable
+pencil(c, "plain").click();
+await wait(20);
+setVal(f("alias"), "Plain");
+const msg = () => txt($(c, "#ded .emsg"));
+const saveAs = async (err) => { saveError = err; calls.length = 0; $(c, '#ded [data-a="save"]').click(); await wait(30); };
+await saveAs({ code: "unauthorized", message: "Unauthorized" });
+ok(/not allowed.*administrator/.test(msg()),`senza permesso: detto a parole (${msg()})`);
+await saveAs({ code: "not_editable", message: "the file is read only" });
+ok(/the file is read only/.test(msg()), `file non più modificabile: il motivo (${msg()})`);
+await saveAs({ code: "unknown_error", message: "disk full" });
+ok(/disk full/.test(msg()) && !$(c, '#ded [data-a="reload"]'), `altro errore: il suo testo, senza Ricarica (${msg()})`);
+ok(dlg() && !$(c, '#ded [data-a="save"]').disabled && f("alias").value === "Plain", "la finestra resta, con quanto scritto e Salva usabile");
+saveError = null;
+const realWS = admin.callWS;
+admin.callWS = async (m) => { if (m.type === "supernotify/delivery/validate") { calls.push(m); throw { message: "validation crashed" }; } return realWS(m); };
+await saveAs(null);
+ok(/validation crashed/.test(msg()) && !ws("supernotify/delivery/save").length && !$(c, '#ded [data-a="save"]').disabled,
+  `validate che fallisce: nessun salvataggio (${msg()})`);
+admin.callWS = realWS;
+$(c, '#ded [data-a="cancel"]').click();
+
 // view as user: the pencil goes, no editor call
 G.snVau.set(true);
 await wait(20);
