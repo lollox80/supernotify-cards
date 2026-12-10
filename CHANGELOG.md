@@ -7,6 +7,166 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **archive**: a delivery's errors are read from `failed_calls`, which SuperNotify sanitises, rather than its
   duplicate `failedcalls`, which SuperNotify will remove. `failedcalls` is still read when `failed_calls` is missing.
   
+
+## [1.5.0] - 2026-12-03
+
+> **Delivery editor: needs SuperNotify 2.20 or later.** With an older SuperNotify the deliveries card shows an
+> administrator a one-line note instead of the pencils; nothing else changes.
+
+### Added
+- **Deliveries (0.35.0): edit the deliveries from the card** (SuperNotify 2.20+, administrators). A 📝 on each
+  delivery written in the YAML file and **+ New delivery** open an editor with a **Form** tab (transport, enabled,
+  alias, action, target, inclusion, priority, fallback, selection rank, target usage, occupancy, title, message, as
+  SuperNotify's schema describes them) and a **YAML** tab with the whole delivery; going from one to the other keeps
+  every key and the `!secret` / `!env_var` / `!include` tags. **Validate** shows SuperNotify's errors by the field;
+  **Save** validates, then saves with the file's revision and says where the backup is. A file changed on disk, a
+  delivery that did not load (the previous file is put back) and comments inside the delivery that the save will
+  drop are said before anything is lost. Deliveries SuperNotify made itself are marked *not in the YAML*. Nothing
+  for a user who is not an administrator; one line for an administrator on an older SuperNotify or when the file
+  can't be edited, with the reason. No delete. In all 11 languages.
+- **Tools (0.5.0): view the cards as a user.** An administrator can see the dashboard as a user who is not one
+  does: **View as user** makes every card draw that variant, with a *Viewing the cards as a user* chip at the top of
+  each and **Back to administrator**. Nothing kept for administrators is called meanwhile. It is kept in this
+  browser only and is not offered to, nor changes anything for, a user who is not an administrator. In all 11
+  languages.
+
+### Changed
+- **Control card (0.44.0): a head that answers "are notifications arriving?"** across the room. The one word
+  *Notifications* in the status bar and the alert at the top became one sentence at the top of the card, on a
+  green, orange or red ground: *Notifications are getting through* (with the pauses of a part under it),
+  *Notifications are paused*, *Do not disturb is on*, *Notifications are quiet*, *Everything is silenced* or
+  *Notifications may not arrive*, with *Resume* or *Retry* when there is something to do. The status row keeps who
+  is home and the time band; **active scenarios** show to administrators only. The **last notification** moved to
+  the bottom of the card, after the controls. In all 11 languages.
+  > The pause panel no longer opens from the status row; the pause tile opens it as before.
+- **Control card (0.45.0): one severity for the head and the tiles.** The pause tile is red while everything is
+  silenced, orange while non-critical notifications are paused for everyone and neutral for a pause of a part
+  (a channel, a priority, one person, one notification), which leaves notifications arriving - it was always
+  orange. Do not disturb on is orange like the head, no longer the blue of a switch that lets notifications
+  through. The DND and switch tiles are `role="switch"` with `aria-checked` for screen readers.
+- Docs: SuperNotify Cards is in the HACS default list (hacs/default#11548). The README's install section now starts
+  from the HACS search; the custom repository is the fallback. The HACS badge says *Default*.
+
+### Fixed
+- **Bands card (0.22.2) and control card (0.47.2): keys and entity ids kept whole in the page.** A band's key
+  from the YAML and its entity ids went into the page's attributes as they were: a key with a `"` made the card
+  throw on every update. The control card's group pills did the same with their entity ids.
+- **Time bands: a start from an `input_datetime` with date and time.** Its state reads `2026-11-25 22:00:00`:
+  the band showed the date, had no start in minutes (sorted at random, never the active band). Only the time
+  is used now; a start with no readable time is treated as missing, as an `unknown` one already was.
+- **Stats (0.35.2): the window has the days it says across a change of clock.** It started at midnight of
+  *now minus 14 × 24 hours*: in the hour after midnight, after the clocks went forward, a 14-day window took 15
+  complete days; in the hour before midnight, after they went back, only 13 (the average changed with them). It
+  now starts at midnight 14 calendar days before today.
+- **Overview and stats: each gets the days it asked for.** When the stats card and the overview read the daily
+  totals at the same moment, the second got the first one's window: the overview could count 90 days of the
+  stats card in its 30-day average and in *failed in 30 days*, and the stats card on 30 days could show only the
+  overview's. A reading for another window is now waited for, then each card gets its own (also from the
+  counter's statistics, for a user who is not an administrator). Automations 0.23.2: no change of its own (the
+  stats data lives in its part of the file).
+- **Overview (0.42.2): no "no channel failed" for a user who is not an administrator.** With nothing in the
+  counter's statistics for 30 days the overview fell back to the administrator's boxes and said no channel had
+  failed, which only the archive knows; it now says channel failures are for administrators only, as it does
+  when there are numbers.
+- **Overview (0.42.1) and stats (0.35.1): release links only to web pages.** The version links take the
+  `release_url` of an update entity; a `javascript:` (or other non-web) address is no longer made a link, nor
+  a path that a browser reads as another site (`/\evil.example`, a slash with a tab before the second one).
+- **Control card (0.47.1): names in the status row are shown as text.** The presence entity's name and state,
+  the names of who is home and the time band's name were written as HTML: *Casa <Rossi>* lost *<Rossi>*.
+- **Overview: a beta of the cards now sees its final release as an update.** Version comparison counted a
+  pre-release as the release (`1.1.0b1` = `1.1.0`); a pre-release now comes before it (a < b < rc < release).
+- **Control card (0.47.0): the pause tile no longer takes four narrow lines.** It reads *Paused*, the time left
+  on one line (*15 min*, *1 h 30 min*) and what is paused. The end time (*until 01:15*) shows there only when the
+  head does not already say it: with `status: false`, or for a pause of a part.
+- **Control card (0.46.1): no empty green bar with `status: false`.** The hidden status head kept its grid layout
+  and showed as an empty strip above the tiles; a hidden element of the card is now always hidden.
+- **Control card (0.46.0): the pause panel is safe to hand to anyone.** Every opening starts from *Non-critical*
+  and the configured length: *Everything* / *Until I resume* stayed selected and the next person found the red
+  button ready. A pause that worked closes the panel and brings the head, which says the new state, into view;
+  the toast at the bottom of the card was off screen on a phone with the panel open. A pause that failed is said
+  in the panel, by the button (`role="alert"`), and the choice stays. On a touch screen the chips, *Resume*, the
+  main button, ✕ and the announce box are at least 44 px (some were 30-38 px); the announce box has a name for
+  screen readers.
+- **Control card (0.43.0): the status line no longer says "normal" when SuperNotify is down.** *Notifications* now
+  says **may not arrive**, in red, when SuperNotify has not answered for over a minute, is not loaded (its actions
+  are missing) or `sensor.supernotify_notifications` is unavailable - before, "normal" in green sat under the
+  "SuperNotify is not responding" alert, which now shows in these cases too. It comes before every other state and
+  shows even on a card without DND or the pause tile. In all 11 languages.
+
+## [1.4.0] - 2026-11-24
+
+### Changed
+- **Users who are not administrators.** SuperNotify keeps the archive, the last notification, the configuration,
+  resuming every pause at once, the cleanups and `reset_overrides` for administrators; the cards called them anyway
+  and showed errors or empty boxes. Now one place (`snAccess`) decides what the user may see and do, and every card
+  asks it; an action for administrators is no longer called for anyone else.
+  - **Resume every pause** (control, overview, tools, the pause tile feature) ends with `supernotify.unsnooze`, which
+    any user may call, each pause in force for everyone and the user's own - another person's pause stays.
+  - **Undo the changes made by hand** (tools) presses SuperNotify's *Reset overrides* button: everything at once,
+    without the list of what was put back.
+  - **Stats** (0.35.0) and the **overview**'s numbers (0.42.0) come from the statistics of
+    `sensor.supernotify_notifications` ("from SuperNotify's counter"): per day, hour and weekday; channels, errors,
+    priority and day period say they are for administrators.
+  - The **archive** (0.47.0) and **why** cards show one line instead; the **last notification** (control 0.42.0,
+    overview, tile feature) says it is for administrators; **tools** (0.4.0) hides the cleanups, the configuration
+    and the last notification behind a line, and the link to the integration settings.
+  - The **dashboard strategy** leaves the Archive view (and the archive in Home) out for them and shows the Tools
+    view to everyone.
+  - Appliances (0.3.2) take the state from the plug and the power, recipients show "last notified" without the
+    title. Automations 0.23.1: no change of its own (the stats data lives in its part of the file).
+  - Docs: [users who are not administrators](docs/configuration.md#users-who-are-not-administrators).
+
+## [1.3.0] - 2026-11-23
+
+> **Control card: `announce` no longer adds a tile.** The announce box under the tiles stays; its tile only
+> repeated it. If the control card had four tiles in two columns, one may now sit alone on the second row:
+> set `tile_columns: 3` to keep them on one row.
+
+### Changed
+- **Control** (0.41.0): the card no longer lets the risky things go unnoticed.
+  - Silencing everything (critical alerts included) or pausing with no end shows what it means above the
+    button, gives the button its consequence as a label ("Silence everything, critical too") and asks for a
+    second tap.
+  - While such a pause is in force, a notice at the top of the card says so, with its end and a Resume button.
+  - "Announced" appears only once SuperNotify accepted the announcement; on a failure the text stays in the box.
+  - A tile or pill is shown busy until Home Assistant answers, and a refused toggle is said in words.
+  - Errors are written for people (not allowed, SuperNotify missing, no answer) and stay 6 s instead of a raw
+    message for 2.4 s.
+  - When SuperNotify has not answered for over a minute, the card says so, with a Retry button.
+  - Space on a tile no longer scrolls the page as well.
+  - The status bar has one **Notifications** state instead of **Quiet**, which read only the do-not-disturb
+    switch and said "off" during a pause: all silenced (with its end), do not disturb, quiet (`quiet_entity`),
+    paused (non-critical, with its end), normal with N pauses of a part, or normal. It is shown when the card has
+    the pause tile or a DND / quiet entity, and a tap on it opens the pause panel.
+  - The new texts are translated in all eleven languages; Polish and Hindi call the pause tile a pause, no
+    longer a snooze.
+  - Docs: the control card page describes the status bar, the announce box, pausing everything and what the
+    card says when something fails, and documents `quiet_entity`; the control, hero and dark images are new.
+  - One word per idea: in English a pause is "Pause" / "Paused" everywhere (the tile said "Snooze", the panel
+    "Pause"); resuming says "Notifications resumed" (it said "Snoozes cleared"), and "tap to resume".
+  - The pause tile says "Pause…" with a chevron when it opens the panel (it promised "Snooze 30 min" and opened
+    a panel), and tells assistive technology whether the panel is open. "25 min" no longer breaks in two.
+  - The do-not-disturb tile behaves like the other switches: blue when on, its state ("on" / "off") as subtitle,
+    no longer the pause's orange.
+  - `announce` in `tiles` shows the announce row only: its tile repeated the row and only focused it. With three
+    other tiles left, a grid of two columns has one tile alone on the second row; `tile_columns: 3` keeps one row.
+  - The pause panel takes the focus when it opens; Esc closes it and gives the focus back to the pause tile. Its
+    close button is a 40 px target.
+  - Colours follow `style: theme`: the delivery chips, the active pill's dot and the input's focus glow used fixed
+    colours. The announce placeholder is readable on the dark panel (it was the browser's grey, 3.5:1).
+  - Smaller details: the "1/4 active" counter and the pause panel's headings are 11 px (were 10.5), the fold caret
+    is at full contrast, tiles no longer lift on hover, and the last notification has a border without a shadow.
+
+### Fixed
+- **Archive, why, appliances**: notifications are ordered newest first by the moment they were created, not by the
+  text of their time. At the end of summer time the hour after the change was listed before the hour before it,
+  and two notifications in the same second could swap (one with microseconds, one without).
+- **Control** (0.40.1): the names on the group pills, on the group headers and on the toggle tiles are shown as
+  text. An entity name such as "Luce <sala>" lost the part in angle brackets, and markup in a name was drawn.
+- **Bands** (0.22.1): a band's own `name` is shown as text, and the labels of its time and volume fields keep the
+  whole name even when it has quotes in it.
+- **Scenarios** (0.34.1): the `name` of a group from `groups:` is shown as text in its header.
+
 ## [1.2.0] - 2026-11-08
 
 > **Action needed if you use the automations card.** Its list no longer comes from
