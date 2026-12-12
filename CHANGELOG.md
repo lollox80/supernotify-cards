@@ -57,6 +57,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Archive (0.47.1): the critical / high list has every notification its chip counts.** The chip counts the
   whole first day of the 31, the list (SuperNotify 2.14+) was read from that hour of the day only: what came
   earlier that day was counted and not listed. The list is read from the start of that day.
+- **Archive (0.47.2): ready for SuperNotify 2.20.1**, the fix of 1.5.1 brought to this branch. The channel errors in
+  a notification's detail are read from `failed_calls` (older archives with only `failedcalls` still work), and the
+  title comes from the delivery envelopes too when `condition_variables` is not archived.
+
+## [1.5.1] - 2026-12-12
+
+### Fixed
+- **Archive (0.47.1): ready for SuperNotify 2.20.1.** The channel errors in a notification's detail are read from
+  `failed_calls`, since SuperNotify 2.20.1 no longer writes the `failedcalls` copy (older archives still work). The
+  title of a notification comes from its delivery envelopes too, since `condition_variables` is now archived only
+  with full diagnostics. The occupancy flags in the detail show only for those notifications, as SuperNotify archives
+  them.
 
 ## [1.5.0] - 2026-12-03
 
