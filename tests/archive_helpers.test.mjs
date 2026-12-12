@@ -21,6 +21,9 @@ ok(Math.abs(H.snArchiveStamp({ created: "not a date" }) - now) <= 2 && Math.abs(
   "stamp: unreadable or missing created = now");
 ok(H.snArchiveTitle({ condition_variables: { notification_title: "Door" } }, "Open\nmore") === "Door", "title: notification_title first");
 ok(H.snArchiveTitle({}, "First line\nsecond") === "First line", "title: else the first line of the message");
+// SuperNotify 2.20.1 archives condition_variables only with diagnostics: the envelope still has the title
+ok(H.snArchiveTitle({ deliveries: { push: { success: [{ title: "Bell" }] } } }, "Ring\nmore") === "Bell",
+  "title: from a delivery envelope when condition_variables is not archived");
 ok(H.snArchiveTitle({}, "x".repeat(200)).length === 120, "title: cut at 120");
 ok(H.snArchiveTitle(null, undefined) === "", "title: nothing = empty");
 ok(H.snArchiveShort("  a \n\t b  ") === "a b", "short: white space squashed");
@@ -126,6 +129,9 @@ ok(same(H.snArchiveDelivery("push", { success: [{ target: { mobile: ["p1"] }, ca
   { n: "push", r: "ok", tg: { mobile: ["p1", "p2"] }, calls: 3 }), "delivery: ok with targets and calls");
 const err = H.snArchiveDelivery("email", { error: [{ failedcalls: [{ exception: "boom" }, { exception: "bang" }, {}] }] });
 ok(err.r === "err" && same(err.err, ["boom", "bang"]), "delivery: error with the exceptions");
+// SuperNotify 2.20.1 no longer writes the failedcalls copy: failed_calls is read first
+const err2 = H.snArchiveDelivery("email", { error: [{ failed_calls: [{ exception: "new" }], failedcalls: [{ exception: "old" }] }] });
+ok(err2.r === "err" && same(err2.err, ["new"]), "delivery: failed_calls (2.20.1+) before the failedcalls copy");
 ok(same(H.snArchiveDelivery("tts", { suppressed: [{ skip_reason: "DUPE" }, { skip_reason: "OTHER" }] }), { n: "tts", r: "supp", why: "DUPE" }),
   "delivery: suppressed with the first reason");
 ok(same(H.snArchiveDelivery("sms", { skipped: { suppression_reason: "SNOOZE", target_required: "always", targets: [{ phone: "1" }] } }),

@@ -5,6 +5,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-12
+
+### Fixed
+- **Archive (0.47.1): ready for SuperNotify 2.20.1.** The channel errors in a notification's detail are read from
+  `failed_calls`, since SuperNotify 2.20.1 no longer writes the `failedcalls` copy (older archives still work). The
+  title of a notification comes from its delivery envelopes too, since `condition_variables` is now archived only
+  with full diagnostics. The occupancy flags in the detail show only for those notifications, as SuperNotify archives
+  them.
+
 ## [1.5.0] - 2026-12-03
 
 > **Delivery editor: needs SuperNotify 2.20 or later.** With an older SuperNotify the deliveries card shows an
