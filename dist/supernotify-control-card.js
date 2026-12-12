@@ -9,7 +9,7 @@
  * Changelog: see CHANGELOG.md
  */
 
-const VERSION = "1.5.0"; // bundle / HACS release
+const VERSION = "1.5.1"; // bundle / HACS release
 
 /**
  * Per-card versions: bumped ONLY when that card changes (the bundle VERSION
@@ -31,7 +31,7 @@ const SN_CARD_VERSIONS = {
   composer: "0.26.0",
   automations: "0.23.2",
   stats: "0.35.2",
-  archive: "0.47.0",
+  archive: "0.47.1",
   appliances: "0.3.2",
   tools: "0.5.0",
 };
@@ -2745,8 +2745,9 @@ function snArchiveStamp(doc) {
 }
 
 function snArchiveTitle(doc, message) {
-  const cv = (doc && doc.condition_variables) || {};
-  if (cv.notification_title) return snCut(cv.notification_title, 120);
+  // SuperNotify 2.20.1 archives condition_variables only with diagnostics: the title is also in each envelope
+  const title = snNotifTitle(doc);
+  if (title) return snCut(title, 120);
   return snCut(String(message || "").split("\n")[0], 120);
 }
 
@@ -3124,7 +3125,8 @@ function snArchiveDelivery(name, res) {
     if (env.target) targets.push(env.target);
     if (env.skip_reason && !("why" in d)) d.why = String(env.skip_reason);
     calls += (env.calls || []).length;
-    for (const call of env.failedcalls || []) {
+    // SuperNotify 2.20.1 writes failed_calls only; older archives also had the failedcalls copy
+    for (const call of env.failed_calls || env.failedcalls || []) {
       if (snIsObj(call) && call.exception) errors.push(snArchiveShort(call.exception));
     }
   }
