@@ -20,7 +20,7 @@ const VERSION = "1.5.1"; // bundle / HACS release
  * without a bump here.
  */
 const SN_CARD_VERSIONS = {
-  control: "0.47.4",
+  control: "0.47.5",
   overview: "0.42.3",
   bands: "0.22.7",
   deliveries: "0.35.5",
@@ -454,7 +454,16 @@ function snJoinMax(list, max) {
 }
 
 function snSnoozeLabels(hass, list, T, max = 2) {
-  const labels = [...new Set((list || []).map((s) => snSnoozeLabel(hass, s, T)))];
+  // 0.47.5: the most severe first - for everyone before one person (as the head and the tile colour), then
+  // everything, non-critical, a part. With "non-critical" and "everything" together the tile was red under
+  // "Everything silenced" and read "non-critical +1" (the order SuperNotify returned them in).
+  const rank = (s) => {
+    const tt = String(s.target_type || "").toUpperCase();
+    const one = String(s.recipient_type || "EVERYONE").toUpperCase() === "USER" ? 3 : 0;
+    return one + (tt === "EVERYTHING" ? 0 : tt === "NONCRITICAL" ? 1 : 2);
+  };
+  const sorted = (list || []).filter(Boolean).map((s, i) => [rank(s), i, s]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+  const labels = [...new Set(sorted.map((s) => snSnoozeLabel(hass, s, T)))];
   return snJoinMax(labels, max);
 }
 

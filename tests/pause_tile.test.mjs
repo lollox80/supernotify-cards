@@ -73,5 +73,22 @@ const l4 = lines(ctl3);
 ok(name(ctl3) === "Paused" && !tile(ctl3).querySelector(".ts .nw") && !l4.some((l) => /^until \d/.test(l)), `finché non riprendo: niente durata né ora (${JSON.stringify(l4)})`);
 ctl3.remove();
 
+// --- 0.47.5: several pauses - the tile names the most severe one first, whatever order SuperNotify sends them in.
+// Seen on HA: "non-critical" and "everything" together, the tile red under "Everything silenced" read "non-critical +1".
+const ctl4 = await make({});
+const ALL = { target_type: "EVERYTHING", recipient_type: "EVERYONE", snoozed_at: now() };
+const PART = { target_type: "DELIVERY", target: "alexa_announce", recipient_type: "EVERYONE", snooze_until: later(600e3), snoozed_at: now() };
+await setSnz(ctl4, [NC(15 * 60e3), ALL]);
+let lw = lines(ctl4);
+ok(/^Everything/.test(head(ctl4)) && tile(ctl4).classList.contains("crit") && /^everything\b.*\+1$/i.test(lw[lw.length - 1]),
+  `non critici + tutto: «tutto» per primo (${JSON.stringify(lw)} · ${head(ctl4)})`);
+await setSnz(ctl4, [PART, NC(15 * 60e3)]);
+lw = lines(ctl4);
+ok(/^non-critical\b.*\+1$/i.test(lw[lw.length - 1]), `un canale + non critici: «non critici» per primo (${JSON.stringify(lw)})`);
+await setSnz(ctl4, [{ ...ALL, recipient_type: "USER", target: "person.anna" }, NC(15 * 60e3)]);
+lw = lines(ctl4);
+ok(/^non-critical\b/i.test(lw[lw.length - 1]), `una pausa per tutti prima di una per una sola persona, come la testata (${JSON.stringify(lw)})`);
+ctl4.remove();
+
 console.log(fail ? `FAIL ${fail}` : "pause_tile: all ok");
 process.exit(fail ? 1 : 0);

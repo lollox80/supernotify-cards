@@ -6,6 +6,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- **Control card (0.47.5): with several pauses the pause tile names the most severe one first.** With
+  "non-critical" and "everything" together the tile was red under "Everything is silenced" but read
+  "non-critical +1", the order SuperNotify sent them in. Now pauses for everyone come before a pause for one
+  person, then everything, non-critical, a part - as the head says. The tooltip of the pause chip in the status
+  badge and overview lists them in the same order.
 - **Deliveries (0.35.5): the delivery editor works with a delivery called `constructor` or `__proto__`.** Both are
   valid names, but the editor read the errors of the delivery as a property every object has: Validate stayed
   "checking" for good, with the close button and Esc not working. A delivery with that name in the file opened
