@@ -23,7 +23,7 @@ const SN_CARD_VERSIONS = {
   control: "0.47.4",
   overview: "0.42.3",
   bands: "0.22.7",
-  deliveries: "0.35.4",
+  deliveries: "0.35.5",
   transports: "0.28.0",
   recipients: "0.32.1",
   scenarios: "0.34.2",
@@ -6445,7 +6445,8 @@ class SupernotifyDeliveriesCard extends SnListCard {
       ed.isNew = false;
       await this._deLoad(); // the new revision, and the delivery as it is now written
       const fresh = this._deData();
-      if (fresh && fresh.deliveries && ed.name in fresh.deliveries) ed.obj = JSON.parse(JSON.stringify(fresh.deliveries[ed.name]));
+      // 0.35.5: own keys only - "constructor" or "__proto__" is in every object
+      if (fresh && fresh.deliveries && Object.prototype.hasOwnProperty.call(fresh.deliveries, ed.name)) ed.obj = JSON.parse(JSON.stringify(fresh.deliveries[ed.name]));
       if (ed.tab === "yaml") { ed.yaml = snYamlDump(ed.obj); ed.yamlDirty = false; }
     } catch (x) {
       if (this._ed !== ed) return;
@@ -6471,7 +6472,10 @@ class SupernotifyDeliveriesCard extends SnListCard {
     const alias = !ed.isNew && snDeliveryAlias(this._hass, ed.name);
     const title = ed.isNew ? T.de_new : T.de_title.replace("{n}", alias || ed.name);
     const busy = !!ed.busy;
-    const mine = (ed.errors && ed.errors[ed.name]) || [];
+    // 0.35.5: own keys only and a list - with a delivery called "constructor" or "__proto__" this read a property every
+    // object has, errOf threw and Validate stayed "checking" for good
+    const own = ed.errors && Object.prototype.hasOwnProperty.call(ed.errors, ed.name) ? ed.errors[ed.name] : null;
+    const mine = Array.isArray(own) ? own : [];
     const errOf = (k) => mine.filter((x) => String(x.path || "").split(".")[0] === k).map((x) => x.message).join("; ");
     let body = "";
     if (ed.busy === "load" || !ed.obj) body = `<div class="denote">${esc(T.de_loading)}</div>`;

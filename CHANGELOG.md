@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- **Deliveries (0.35.5): the delivery editor works with a delivery called `constructor` or `__proto__`.** Both are
+  valid names, but the editor read the errors of the delivery as a property every object has: Validate stayed
+  "checking" for good, with the close button and Esc not working. A delivery with that name in the file opened
+  and saved, but after Save the editor could hold the wrong value.
 - **Automations card (0.23.4): the "disabled only" chip counts what is disabled now.** It kept the number of the
   first draw while the rows below followed the switches.
 - **Bands card (0.22.7): a cleared time field sends nothing.** It called `input_datetime.set_datetime` with the
