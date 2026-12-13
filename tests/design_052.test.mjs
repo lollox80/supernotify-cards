@@ -62,7 +62,8 @@ const rows = [...o.shadowRoot.querySelectorAll(".hr")].map((r) => [...r.querySel
 console.log("    righe:", rows.join(" | "));
 ok(rows.some((r) => /1 canale spento \/ SMS di riserva/.test(r)), "canali spenti con il nome leggibile");
 ok(rows.some((r) => /telegram: chat not found/.test(r)), "transport con errori con il messaggio");
-ok(rows.some((r) => /^In pausa: tutto \/ fino alle \d\d:\d\d$/.test(r)), "snooze attivo nell'elenco, con fino a quando (0.88.0)");
+// "23:59:00" run between 23:59 and midnight ends tomorrow: "23:59 (Sun)" - CI failed once at 23:59 UTC
+ok(rows.some((r) => /^In pausa: tutto \/ fino alle \d\d:\d\d(?: \([^)]+\))?$/.test(r)), "snooze attivo nell'elenco, con fino a quando (0.88.0)");
 // 1.0.0 (phase 5): the archive's four numbers always (the three / five of before SuperNotify 2.12.1 are gone)
 ok(o.shadowRoot.querySelectorAll(".stat").length === 4, "quattro numeri dall'archivio");
 const o2 = mount("supernotify-overview-card", { health: "chips", stats: "full" });
