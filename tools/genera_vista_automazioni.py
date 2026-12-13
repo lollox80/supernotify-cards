@@ -39,6 +39,11 @@ from pathlib import Path
 
 import yaml
 
+try:  # what homeassistant.util.slugify uses (installed with Home Assistant)
+    from slugify import slugify as unicode_slug
+except ImportError:
+    unicode_slug = None
+
 # ---------------------------------------------------------------- settings
 # Path to your Home Assistant config directory (where automations.yaml,
 # packages/ and .storage/ live). Adjust for your setup.
@@ -82,10 +87,15 @@ def load_yaml(path):
 
 # ---------------------------------------------------------------- slugify HA
 def slugify(text):
-    text = unicodedata.normalize("NFKD", text)
-    text = text.encode("ascii", "ignore").decode()
-    text = re.sub(r"[^a-z0-9]+", "_", text.lower())
-    return text.strip("_")
+    # 2026-12-08: as homeassistant.util.slugify when python-slugify is there ("°C" -> "degc",
+    # "€" -> "eur", "ß" -> "ss"; "unknown" when nothing is left), else the plain ASCII slug
+    if unicode_slug is not None:
+        slug = unicode_slug(text, separator="_")
+    else:
+        text = unicodedata.normalize("NFKD", text)
+        text = text.encode("ascii", "ignore").decode()
+        slug = re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
+    return slug or "unknown"
 
 # ------------------------------------------------------------------ collect
 def collect_automations():
@@ -101,8 +111,10 @@ def collect_automations():
             blob = json.dumps(auto, default=str)
             if "supernotify" in blob:
                 found.append({
-                    "alias": auto.get("alias", "(no alias)"),
-                    "id": auto.get("id"),
+                    # 2026-12-08: text, as Home Assistant takes it (`alias: 2024` is "2024")
+                    "alias": str(auto.get("alias", "(no alias)")),
+                    # 2026-12-08: text too (`id: 1700000000000` unquoted), as the registry's unique_id
+                    "id": None if auto.get("id") is None else str(auto["id"]),
                     "source": source,
                 })
 

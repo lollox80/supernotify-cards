@@ -5,6 +5,71 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- **Control card (0.47.5): with several pauses the pause tile names the most severe one first.** With
+  "non-critical" and "everything" together the tile was red under "Everything is silenced" but read
+  "non-critical +1", the order SuperNotify sent them in. Now pauses for everyone come before a pause for one
+  person, then everything, non-critical, a part - as the head says. The tooltip of the pause chip in the status
+  badge and overview lists them in the same order.
+- **Deliveries (0.35.5): the delivery editor works with a delivery called `constructor` or `__proto__`.** Both are
+  valid names, but the editor read the errors of the delivery as a property every object has: Validate stayed
+  "checking" for good, with the close button and Esc not working. A delivery with that name in the file opened
+  and saved, but after Save the editor could hold the wrong value.
+- **Automations card (0.23.4): the "disabled only" chip counts what is disabled now.** It kept the number of the
+  first draw while the rows below followed the switches.
+- **Bands card (0.22.7): a cleared time field sends nothing.** It called `input_datetime.set_datetime` with the
+  time `:00`, which Home Assistant refuses.
+- **`tools/genera_vista_automazioni.py`: entity ids from an alias as Home Assistant makes them.** With
+  python-slugify (installed with Home Assistant) an alias such as "Temperatura > 30°C", "Prezzo €" or "Straße" gives
+  the entity id Home Assistant gives it (`temperatura_30degc`, not `temperatura_30c`); the automations card found no
+  entity for those and showed them off and never run. Without python-slugify the script works as before.
+- **`tools/genera_vista_automazioni.py`: a numeric alias.** An automation with `alias: 2024` stopped the script
+  with an error; Home Assistant takes it as the text "2024", and so does the script now.
+- **`tools/genera_vista_automazioni.py`: a numeric `id:` written without quotes.** The script did not find it in
+  the entity registry (where it is text) and fell back to the alias: a renamed automation got the wrong entity id.
+- **Composer (0.26.1): the channels picked stay shown after a redraw.** Switching dark/light mode or the theme
+  drew the channel chips again unpicked, but Send still went to the channels picked before, also to one switched
+  off in the meantime. The chips now show the pick; a channel no longer offered leaves it.
+- **Status badge, pause tile feature and overview (0.42.3): no "until" when a pause has no end.** With a pause
+  until resumed next to one with an end, they said "paused until" the end of the other one, as if everything
+  started again then. The control card already said "until resumed".
+- **Automations card (0.23.3): a switch that could not turn an automation on or off goes back.** It stayed
+  moved when the call failed (connection lost, no permission); now it goes back and its tooltip says why, as the
+  switches of the other cards do since 1.0.0.
+- **Appliances card (0.3.3): a "Lavasciugatrice" is a washer-dryer.** The Italian name holds "asciugatrice", so
+  the appliance got the dryer's icon and picture; "Washer/Dryer" got the washer's.
+- **Control card (0.47.3), bands card (0.22.3), scenarios (0.34.2) and simulator (0.19.1): icons from the
+  configuration kept as text.** A tile's `icon`, a band's `icon` and the `icons:` of the scenarios and simulator
+  cards went into the page as HTML: markup or a `"` in them broke the card. Emoji and `mdi:` icons look the same.
+  Recipients 0.32.1: no change of its own (it shares the code of the scenario icons).
+- **Stats card (0.35.3): a priority of your own kept as text in the insights.** SuperNotify accepts priorities
+  of your own; the most used one went into the insights as HTML.
+- **Deliveries (0.35.1): the delivery editor's YAML tab keeps a text's line breaks.** A `|+` block at the end of
+  the YAML took one more line break each time the delivery went through the tab, and a text that is only a line
+  break was written as an empty block and read back empty.
+- **Deliveries (0.35.2): the YAML tab reads every key as written.** A `__proto__:` key was dropped without a word,
+  `toString` or `constructor` inside `{ }` were refused as written twice, and a quoted key with an escape in it
+  (`'a''b':`, `"a\"b":`) on the first line or after `- ` was not read as a key.
+- **Deliveries (0.35.3): a `#` in a single-quoted value after `''` is text.** `title: 'it''s # here'` was cut at
+  the `#` as if a comment started there and refused as a value not closed.
+- **Bands card (0.22.4) and control card (0.47.4): two bands on the same start time.** The first of them was
+  taken as in force all day long, so a later band that had begun (an evening at 20:00 after two bands at 08:00)
+  was never shown as the active one. A band now lasts until the next band with another start time.
+- **Bands card (0.22.5): "crosses midnight" on the band that does.** It went on the last band of the list
+  whatever its times: with a late night at 01:00 the late night (01:00 to 07:00) said it and the evening
+  (20:00 to 01:00) did not.
+- **Bands card (0.22.6): "until" of two bands on the same start.** The first of the two, the one in force, read
+  "until" the start of the other (the same time), while it runs until the next band with another start time; it
+  now says that time, as the second one already did.
+- **Deliveries (0.35.4): a new delivery may be called `constructor`.** The name was refused as already used,
+  because every object has one.
+- **Archive (0.47.1): the critical / high list has every notification its chip counts.** The chip counts the
+  whole first day of the 31, the list (SuperNotify 2.14+) was read from that hour of the day only: what came
+  earlier that day was counted and not listed. The list is read from the start of that day.
+- **Archive (0.47.2): ready for SuperNotify 2.20.1**, the fix of 1.5.1 brought to this branch. The channel errors in
+  a notification's detail are read from `failed_calls` (older archives with only `failedcalls` still work), and the
+  title comes from the delivery envelopes too when `condition_variables` is not archived.
+
 ## [1.5.1] - 2026-12-12
 
 ### Fixed

@@ -20,19 +20,19 @@ const VERSION = "1.5.1"; // bundle / HACS release
  * without a bump here.
  */
 const SN_CARD_VERSIONS = {
-  control: "0.47.2",
-  overview: "0.42.2",
-  bands: "0.22.2",
-  deliveries: "0.35.0",
+  control: "0.47.5",
+  overview: "0.42.3",
+  bands: "0.22.7",
+  deliveries: "0.35.5",
   transports: "0.28.0",
-  recipients: "0.32.0",
-  scenarios: "0.34.1",
-  simulator: "0.19.0",
-  composer: "0.26.0",
-  automations: "0.23.2",
-  stats: "0.35.2",
-  archive: "0.47.1",
-  appliances: "0.3.2",
+  recipients: "0.32.1",
+  scenarios: "0.34.2",
+  simulator: "0.19.1",
+  composer: "0.26.1",
+  automations: "0.23.4",
+  stats: "0.35.3",
+  archive: "0.47.2",
+  appliances: "0.3.3",
   tools: "0.5.0",
 };
 
@@ -454,7 +454,16 @@ function snJoinMax(list, max) {
 }
 
 function snSnoozeLabels(hass, list, T, max = 2) {
-  const labels = [...new Set((list || []).map((s) => snSnoozeLabel(hass, s, T)))];
+  // 0.47.5: the most severe first - for everyone before one person (as the head and the tile colour), then
+  // everything, non-critical, a part. With "non-critical" and "everything" together the tile was red under
+  // "Everything silenced" and read "non-critical +1" (the order SuperNotify returned them in).
+  const rank = (s) => {
+    const tt = String(s.target_type || "").toUpperCase();
+    const one = String(s.recipient_type || "EVERYONE").toUpperCase() === "USER" ? 3 : 0;
+    return one + (tt === "EVERYTHING" ? 0 : tt === "NONCRITICAL" ? 1 : 2);
+  };
+  const sorted = (list || []).filter(Boolean).map((s, i) => [rank(s), i, s]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+  const labels = [...new Set(sorted.map((s) => snSnoozeLabel(hass, s, T)))];
   return snJoinMax(labels, max);
 }
 
@@ -1185,7 +1194,8 @@ function snNativeHealth(hass, snoozes, opts) {
 }
 /** "Paused until 18:30" for live pauses (snLiveSnoozes), as in snNativeHealth. */
 function snPauseText(hass, live, T) {
-  const end = live.map((x) => x._end).filter(Boolean).sort((a, b) => b - a)[0];
+  // a pause with no end (until resumed): no "until" (it said the end of the others)
+  const end = live.some((x) => !x._end) ? null : live.map((x) => x._end).sort((a, b) => b - a)[0];
   const hm = end ? snSnzUntil(end, hass) : "";
   return hm ? `${T.paused} ${T.until} ${hm}` : T.paused;
 }
@@ -2083,11 +2093,12 @@ function snRowsDelegate(rows, onRow, onSwitch, onOther) {
   }, true); // capture: a change event that does not bubble still gets here
 }
 
-function snToggleSafe(hass, entityId, input) {
+// `call(hass, entityId, on)` in place of snToggle (automations card: automation.turn_on / turn_off)
+function snToggleSafe(hass, entityId, input, call = snToggle) {
   const was = !input.checked;
   const box = input.closest(".sw") || input;
   let p;
-  try { p = snToggle(hass, entityId, input.checked); } catch (e) { p = Promise.reject(e); }
+  try { p = call(hass, entityId, input.checked); } catch (e) { p = Promise.reject(e); }
   return Promise.resolve(p).then(() => {
     if (box.dataset.snErr) { box.removeAttribute("title"); delete box.dataset.snErr; }
   }, (e) => {
@@ -2264,7 +2275,10 @@ function snActiveBand(list) {
   const t = now.getHours() * 60 + now.getMinutes();
   const valid = list.filter((b) => b.min !== null).sort((a, b) => a.min - b.min);
   for (let i = 0; i < valid.length; i++) {
-    const s = valid[i].min, e = valid[(i + 1) % valid.length].min;
+    // the end is the next band with another start: two on the same start are not a whole day long
+    const s = valid[i].min;
+    const nx = valid.find((b) => b.min > s);
+    const e = nx ? nx.min : valid[0].min;
     const hit = s < e ? t >= s && t < e : t >= s || t < e;
     if (hit) return valid[i];
   }
@@ -3021,8 +3035,10 @@ const snArchivePrio = {
         if (!(c.one && c.sig === sig)) {
           let rows = [];
           if (counts.critical || counts.high) {
+            // from the start of the first day counted, as the daily totals are
+            const day0 = new Date(from); day0.setHours(0, 0, 0, 0);
             const r = await snWS(hass, { type: "call_service", domain: "supernotify", service: "enquire_archive",
-              service_data: { verbosity: "summary", after: from.toISOString(), priority: ["critical", "high"], limit: 5000 },
+              service_data: { verbosity: "summary", after: day0.toISOString(), priority: ["critical", "high"], limit: 5000 },
               return_response: true }, 60000);
             rows = ((r && r.response && r.response.notifications) || []).filter(snIsObj)
               .filter((x) => x.priority === "critical" || x.priority === "high").map(snArchiveLightRow);
@@ -4578,9 +4594,10 @@ class SupernotifyControlCard extends SnCard {
   _icon(ic) {
     // mdi:* renders as ha-icon; anything else (emoji, text) renders as-is,
     // matching the prototype's emoji tiles.
+    // T-017: the icon comes from the configuration - escaped (emoji and mdi: names stay the same)
     return ic && ic.startsWith("mdi:")
-      ? `<ha-icon class="ti" icon="${ic}"></ha-icon>`
-      : `<span class="ti">${ic || "⚙️"}</span>`;
+      ? `<ha-icon class="ti" icon="${snEsc(ic)}"></ha-icon>`
+      : `<span class="ti">${snEsc(ic || "⚙️")}</span>`;
   }
 
   _tileDef(t) {
@@ -5573,7 +5590,8 @@ class SupernotifyOverviewCard extends SnCard {
       : esc(T.ov_all_on);
     const chStat = stat(T.ov_k_channels, dels.length ? `${delsOn}<small> / ${dels.length} ${esc(T.ov_on)}</small>` : "—", chSub);
     const quiet = this._config.quiet_entity ? this._st(this._config.quiet_entity) : null;
-    const lastEnd = snz.map((x) => x._end).filter(Boolean).sort((a, b) => b - a)[0];
+    // 0.42.3: a pause with no end leaves no "until" (it said the end of the others)
+    const lastEnd = snz.some((x) => !x._end) ? null : snz.map((x) => x._end).sort((a, b) => b - a)[0];
     const silSub = [quiet != null ? `${esc(T.dnd)}: ${esc(quiet === "on" ? T.active : T.off)}` : "",
       lastEnd ? `${esc(T.until)} ${esc(snSnzUntil(lastEnd, this._hass))}` : ""].filter(Boolean).join(" · ");
     const silStat = stat(T.ov_k_silence, snz.length ? `${snz.length}<small> ${esc(snW(T, "ov_pauses", snz.length))}</small>` : `<small>${esc(T.ov_no_pause)}</small>`,
@@ -5795,6 +5813,7 @@ class SupernotifyBandsCard extends SnCard {
   }
 
   _setStart(entity, hhmm) {
+    if (!hhmm) return; // a cleared time field is not a time
     this._hass.callService("input_datetime", "set_datetime", {
       entity_id: entity, time: hhmm + ":00",
     });
@@ -5877,6 +5896,17 @@ class SupernotifyBandsCard extends SnCard {
     const T = snT(this._config, this._hass);
     const rows = this.shadowRoot.getElementById("rows");
     if (!rows) return; // 0.68.0: nothing drawn yet (no bands configured)
+    // a band crosses midnight when the next one starts at an earlier time of day (a single band: all day)
+    const crosses = (b, next) => b.min !== null && next.min !== null && (next === b || next.min < b.min);
+    // the next band with another start, as snActiveBand ends a band (two on the same start: until the one after)
+    const nextOf = (i) => {
+      const b = bands[i];
+      for (let k = 1; k < bands.length; k++) {
+        const n = bands[(i + k) % bands.length];
+        if (b.min === null || n.min !== b.min) return n;
+      }
+      return bands[(i + 1) % bands.length];
+    };
 
     // Build the row DOM once. Home Assistant calls `set hass` on every state
     // change in the system, so rebuilding here would tear down the
@@ -5885,12 +5915,12 @@ class SupernotifyBandsCard extends SnCard {
     const sig = bands.map((b) => b.key + ":" + (b.min === null ? "-" : b.min)).join("|");
     if (rows.dataset.sig !== sig) {
       rows.innerHTML = snIconify(bands.map((b, i) => {
-        const next = bands[(i + 1) % bands.length];
+        const next = nextOf(i);
         const isAct = b.key === active;
         const isMute = b.vol === 0;
         return `<div class="row ${isAct ? "act" : ""} ${isMute ? "mute" : ""}" data-row="${snEsc(b.key)}">
-        <div class="who"><b>${b.icon} ${snEsc(b.name)}</b> <span class="badge" data-now ${isAct ? "" : "hidden"}>${T.now}</span><span class="badge mute" data-m="${snEsc(b.key)}" ${isMute ? "" : "hidden"}>\u{1F507} ${T.no_voice}</span>
-          <div class="rng">${T.until} ${next.hhmm || "\u2014"}${i === bands.length - 1 ? " \u00b7 " + T.crosses : ""}</div>
+        <div class="who"><b>${snEsc(b.icon)} ${snEsc(b.name)}</b> <span class="badge" data-now ${isAct ? "" : "hidden"}>${T.now}</span><span class="badge mute" data-m="${snEsc(b.key)}" ${isMute ? "" : "hidden"}>\u{1F507} ${T.no_voice}</span>
+          <div class="rng">${T.until} ${next.hhmm || "\u2014"}${crosses(b, next) ? " \u00b7 " + T.crosses : ""}</div>
         </div>
         <input type="time" value="${b.hhmm}" data-e="${snEsc(b.start)}" aria-label="${snEsc(b.name)} - ${T.start}" title="${T.start}">
         <input type="range" class="volwrap" min="0" max="100" value="${b.vol != null ? b.vol : 0}" data-e="${snEsc(b.volume || "")}" data-k="${snEsc(b.key)}" aria-label="${snEsc(b.name)} - ${T.volume}" title="${T.volume}">
@@ -5906,7 +5936,7 @@ class SupernotifyBandsCard extends SnCard {
     // Patch values in place, never touching whatever has focus.
     const focused = this.shadowRoot.activeElement;
     bands.forEach((b, i) => {
-      const next = bands[(i + 1) % bands.length];
+      const next = nextOf(i);
       const row = rows.querySelector(q("data-row", b.key));
       if (!row) return;
       const isAct = b.key === active;
@@ -5920,7 +5950,7 @@ class SupernotifyBandsCard extends SnCard {
       const rng = row.querySelector(".rng");
       if (rng) {
         rng.textContent = `${T.until} ${next.hhmm || "\u2014"}`
-          + (i === bands.length - 1 ? " \u00b7 " + T.crosses : "");
+          + (crosses(b, next) ? " \u00b7 " + T.crosses : "");
       }
       const ti = row.querySelector("input[type=time]");
       if (ti && ti !== focused && ti.value !== b.hhmm) ti.value = b.hhmm;
@@ -6324,7 +6354,9 @@ class SupernotifyDeliveriesCard extends SnListCard {
     if (!ed.isNew) return "";
     const d = this._deData() || {};
     if (!SN_DE_NAME.test(ed.name)) return T.de_name_bad;
-    if ((d.deliveries && ed.name in d.deliveries) || (d.ui_deliveries && ed.name in d.ui_deliveries)) return T.de_name_taken;
+    // own keys only: "constructor" is a valid name, not one every object has
+    const has = (o) => !!o && Object.prototype.hasOwnProperty.call(o, ed.name);
+    if (has(d.deliveries) || has(d.ui_deliveries)) return T.de_name_taken;
     return "";
   }
 
@@ -6422,7 +6454,8 @@ class SupernotifyDeliveriesCard extends SnListCard {
       ed.isNew = false;
       await this._deLoad(); // the new revision, and the delivery as it is now written
       const fresh = this._deData();
-      if (fresh && fresh.deliveries && ed.name in fresh.deliveries) ed.obj = JSON.parse(JSON.stringify(fresh.deliveries[ed.name]));
+      // 0.35.5: own keys only - "constructor" or "__proto__" is in every object
+      if (fresh && fresh.deliveries && Object.prototype.hasOwnProperty.call(fresh.deliveries, ed.name)) ed.obj = JSON.parse(JSON.stringify(fresh.deliveries[ed.name]));
       if (ed.tab === "yaml") { ed.yaml = snYamlDump(ed.obj); ed.yamlDirty = false; }
     } catch (x) {
       if (this._ed !== ed) return;
@@ -6448,7 +6481,10 @@ class SupernotifyDeliveriesCard extends SnListCard {
     const alias = !ed.isNew && snDeliveryAlias(this._hass, ed.name);
     const title = ed.isNew ? T.de_new : T.de_title.replace("{n}", alias || ed.name);
     const busy = !!ed.busy;
-    const mine = (ed.errors && ed.errors[ed.name]) || [];
+    // 0.35.5: own keys only and a list - with a delivery called "constructor" or "__proto__" this read a property every
+    // object has, errOf threw and Validate stayed "checking" for good
+    const own = ed.errors && Object.prototype.hasOwnProperty.call(ed.errors, ed.name) ? ed.errors[ed.name] : null;
+    const mine = Array.isArray(own) ? own : [];
     const errOf = (k) => mine.filter((x) => String(x.path || "").split(".")[0] === k).map((x) => x.message).join("; ");
     let body = "";
     if (ed.busy === "load" || !ed.obj) body = `<div class="denote">${esc(T.de_loading)}</div>`;
@@ -6582,6 +6618,16 @@ const SN_YAML_NULL = /^(~|null|Null|NULL)$/;
 const SN_YAML_INT = /^[-+]?(0|[1-9][0-9_]*)$/;
 const SN_YAML_FLOAT = /^[-+]?([0-9][0-9_]*)?\.[0-9_]*([eE][-+]?[0-9]+)?$|^[-+]?[0-9][0-9_]*[eE][-+]?[0-9]+$/;
 
+// a line that starts with a key: plain, or quoted (with its escapes: 'a''b', "a\"b")
+const SN_YAML_KEY_LINE = /^("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s"'[{][^]*?):( |$)/;
+
+/** A key read from the text, as an own key of the map (`__proto__` too) - false when it is already there. */
+function snYamlPut(out, key, v) {
+  if (Object.prototype.hasOwnProperty.call(out, key)) return false;
+  Object.defineProperty(out, key, { value: v, enumerable: true, writable: true, configurable: true });
+  return true;
+}
+
 /** {"!secret": "name"} and the like: the tag, else null. */
 function snYamlTagOf(v) {
   if (!v || typeof v !== "object" || Array.isArray(v)) return null;
@@ -6601,7 +6647,8 @@ function snYamlPlainOk(s) {
 function snYamlStr(s, ind) {
   if (snYamlPlainOk(s)) return s;
   // text on several lines as a `|` block (templates read better), when it reads back the same
-  if (s.includes("\n") && !/[\r\u0000-\u0008\u000b-\u001f\u007f]/.test(s) && !/^[ \t]/.test(s)
+  // (not for line breaks alone: an empty `|` block reads back as "")
+  if (s.includes("\n") && /[^\n]/.test(s) && !/[\r\u0000-\u0008\u000b-\u001f\u007f]/.test(s) && !/^[ \t]/.test(s)
     && !s.split("\n").some((l) => l && !l.trim())) {
     const body = s.replace(/\n+$/, "");
     const tail = s.length - body.length;
@@ -6657,6 +6704,7 @@ function snYamlUncomment(s) {
     const c = s[i];
     if (q) {
       if (q === '"' && c === "\\") i++;
+      else if (q === "'" && c === "'" && s[i + 1] === "'") i++; // '' is a quote inside the text
       else if (c === q) q = null;
     } else if ((c === '"' || c === "'") && (i === 0 || /[\s[{,:-]/.test(s[i - 1]))) q = c;
     else if (c === "#" && (i === 0 || /\s/.test(s[i - 1]))) return s.slice(0, i).replace(/\s+$/, "");
@@ -6729,8 +6777,7 @@ function snYamlFlow(s, i, line, stop) {
         let v = null;
         if (s[i] === ":") { const [x, j2] = snYamlFlow(s, i + 1, line, ",}"); v = x; i = j2; }
         const key = String(k);
-        if (key in out) throw snYamlErr(`${key} is there twice`, line);
-        out[key] = v;
+        if (!snYamlPut(out, key, v)) throw snYamlErr(`${key} is there twice`, line);
       }
       while (s[i] === " ") i++;
       if (s[i] === ",") i++;
@@ -6748,6 +6795,8 @@ function snYamlFlow(s, i, line, stop) {
 /** YAML text (one delivery's settings) as JSON; throws an Error saying which line is wrong. */
 function snYamlParse(text) {
   const raw = String(text == null ? "" : text).replace(/\r\n?/g, "\n").split("\n");
+  // the text's own last line break ends its last line, it is not one more (blank) line: a `|+` block read it as one
+  if (raw.length > 1 && raw[raw.length - 1] === "") raw.pop();
   let i = 0;
   let over = null; // the rest of a "- " line, read as if it started at its own column
   const lineAt = (k) => {
@@ -6780,7 +6829,7 @@ function snYamlParse(text) {
       const rest = l.content.slice(1).trimStart();
       if (!rest) { next(); out.push(block(n)); continue; }
       const col = n + (l.content.length - rest.length);
-      if (/^-( |$)/.test(rest) || /^("[^"]*"|'[^']*'|[^\s"'[{][^]*?):( |$)/.test(rest) && !/^[|>]/.test(rest)) {
+      if (/^-( |$)/.test(rest) || SN_YAML_KEY_LINE.test(rest) && !/^[|>]/.test(rest)) {
         over = { i: l.i, indent: col, content: rest };
         out.push(block(col - 1));
       } else {
@@ -6813,8 +6862,8 @@ function snYamlParse(text) {
       if (!rest) {
         const nx = peek();
         // a list may sit at the same indent as its key
-        out[key] = nx && nx.indent === n && /^-( |$)/.test(nx.content) ? seq(n) : block(n);
-      } else out[key] = value(rest, n, l.i + 1);
+        snYamlPut(out, key, nx && nx.indent === n && /^-( |$)/.test(nx.content) ? seq(n) : block(n));
+      } else snYamlPut(out, key, value(rest, n, l.i + 1));
     }
     const l = peek();
     if (l && l.indent > n) throw snYamlErr("unexpected indentation (text over several lines needs | or quotes)", l.i + 1);
@@ -6877,7 +6926,7 @@ function snYamlParse(text) {
   if (!first) return null;
   let out;
   if (/^-( |$)/.test(first.content)) out = seq(first.indent);
-  else if (/^("[^"]*"|'[^']*'|[^\s"'[{][^]*?):( |$)/.test(first.content) && !/^[|>!&*]/.test(first.content)) out = map(first.indent);
+  else if (SN_YAML_KEY_LINE.test(first.content) && !/^[|>!&*]/.test(first.content)) out = map(first.indent);
   else { next(); out = value(first.content, -1, first.i + 1); }
   const l = peek();
   if (l) throw snYamlErr("unexpected text after the end", l.i + 1);
@@ -7199,9 +7248,10 @@ const SN_SCENARIO_ICONS = {
 
 // 1.0.0: `icons: {scenario_name: "🔔"}` in the scenarios / simulator card config sets an icon
 // for a scenario of your own; the built-in list only knows SuperNotify's examples
+// T-017: returned as HTML (both callers put it in the page), so an icon of your own is escaped
 function snScenarioIcon(config, name) {
   const own = config && config.icons;
-  return (own && own[name]) || SN_SCENARIO_ICONS[name] || "🎬";
+  return snEsc((own && own[name]) || SN_SCENARIO_ICONS[name] || "🎬");
 }
 
 class SupernotifyScenariosCard extends SnCard {
@@ -7844,6 +7894,9 @@ class SupernotifyComposerCard extends SnCard {
     // 1.0.0 (perf): the channels and the scenarios listed once for the whole drawing
     const dlv = this._deliveries();
     const scenN = this._scenNames();
+    // 0.26.1: a redraw (dark/light, theme) keeps the channels picked and shows them picked;
+    // one no longer offered leaves the pick (it went out unseen)
+    this._picked = new Set([...this._picked].filter((n) => dlv.some((d) => d.name === n)));
     this.shadowRoot.innerHTML = snIconify(`
       <style>
         :host { display: block; container-type: inline-size; }
@@ -7910,7 +7963,7 @@ class SupernotifyComposerCard extends SnCard {
               <option value="critical">${T.prio_critical}</option>
             </select>
             <label>${T.channels_lbl}</label>
-            <div id="chips">${dlv.map((d) => `<span class="chip" data-d="${esc(d.name)}" title="${esc(d.name)}">${esc(snDeliveryAlias(this._hass, d.name) || d.name)}</span>`).join("")}</div>
+            <div id="chips">${dlv.map((d) => `<span class="chip${this._picked.has(d.name) ? " sel" : ""}" data-d="${esc(d.name)}" title="${esc(d.name)}">${esc(snDeliveryAlias(this._hass, d.name) || d.name)}</span>`).join("")}</div>
             <label>${T.target_lbl}</label>
             <div id="targetSel"></div>
             <input type="text" id="customTarget" placeholder="${T.custom_target_ph}" style="margin-top:6px">
@@ -8317,9 +8370,10 @@ class SupernotifyAutomationsCard extends SnCard {
         a.s.toLowerCase().includes(q)));
   }
 
-  _toggle(ent, on) {
-    this._hass.callService("automation", on ? "turn_on" : "turn_off",
-      { entity_id: ent });
+  // 0.23.3: a call that fails puts the switch back and says why (snToggleSafe), no unhandled rejection
+  _toggle(ent, inp) {
+    return snToggleSafe(this._hass, ent, inp, (hass, e, on) =>
+      hass.callService("automation", on ? "turn_on" : "turn_off", { entity_id: e }));
   }
 
   _render() {
@@ -8406,6 +8460,7 @@ class SupernotifyAutomationsCard extends SnCard {
     const items = this._items();
     const cats = this._cats(items);
     const offCount = items.filter((a) => !(a.st && a.st.state === "on")).length;
+    this._offCount = offCount;
     const chip = (label, val, n) =>
       `<span class="chip ${this._cat === val ? "sel" : ""}" data-c="${snEsc(val || "")}">${snEsc(label)} · ${n}</span>`;
     el.innerHTML = snIconify(chip(T.aut_all, null, items.length) +
@@ -8459,7 +8514,7 @@ class SupernotifyAutomationsCard extends SnCard {
     el.innerHTML = snIconify(html, this._config);
     el.querySelectorAll(".row").forEach((row) => {
       const inp = row.querySelector("input");
-      inp.addEventListener("change", () => this._toggle(row.dataset.e, inp.checked));
+      inp.addEventListener("change", () => this._toggle(row.dataset.e, inp));
       const who = row.querySelector(".who");
       if (who) who.addEventListener("click", () => this._moreInfo(row.dataset.e));
     });
@@ -8477,6 +8532,8 @@ class SupernotifyAutomationsCard extends SnCard {
       const lt = row.querySelector(".lt");
       if (lt) lt.innerText = this._rel(st.attributes.last_triggered);
     });
+    // the "disabled only" count follows too; drawn again only when it changes (focus stays on the chips)
+    if (this._items().filter((a) => !(a.st && a.st.state === "on")).length !== this._offCount) this._renderChips();
   }
 }
 customElements.define("supernotify-automations-card", SupernotifyAutomationsCard);
@@ -9134,7 +9191,7 @@ class SupernotifyStatsCard extends SnCard {
       }
       const prioTot = Object.values(d.prioCount).reduce((a, b) => a + b, 0);
       const topPrio = Object.keys(d.prioCount).sort((a, b) => d.prioCount[b] - d.prioCount[a])[0];
-      if (topPrio && prioTot) out.push(this._t("st_i_prio", { p: Math.round((d.prioCount[topPrio] / prioTot) * 100), prio: (T["prio_" + topPrio] || topPrio).toLowerCase() }));
+      if (topPrio && prioTot) out.push(this._t("st_i_prio", { p: Math.round((d.prioCount[topPrio] / prioTot) * 100), prio: snEsc((T["prio_" + topPrio] || topPrio).toLowerCase()) }));
     }
     if (d.mp7 > 0 && d.m7 >= 0) {
       const tr = Math.round(((d.m7 - d.mp7) / d.mp7) * 100);
@@ -12002,8 +12059,9 @@ const SN_APPL_ACTIONS = { finished: "APPLIANCE_FINISHED_", remind: "APPLIANCE_RE
 // the one entry that is not an appliance (const.py DISCOVERY_TITLE, English only)
 const SN_APPL_DISCOVERY = "Automatic discovery";
 // Autonotify's words for a type, from its translations (en, it), longest first
+// (a word that holds another one of a different type comes before it: "lavasciugatrice" holds "asciugatrice")
 const SN_APPL_WORDS = [
-  ["deumidificatore", "dehumidifier"], ["dehumidifier", "dehumidifier"], ["scaldabagno", "boiler"], ["water heater", "boiler"],
+  ["lavasciugatrice", "washer_dryer"], ["washer/dryer", "washer_dryer"], ["deumidificatore", "dehumidifier"], ["dehumidifier", "dehumidifier"], ["scaldabagno", "boiler"], ["water heater", "boiler"],
   ["boiler", "boiler"],
   ["washer dryer", "washer_dryer"], ["washer-dryer", "washer_dryer"], ["dish washer", "dishwasher"], ["tumble dryer", "dryer"],
   ["washing machine", "washer"], ["lavastoviglie", "dishwasher"], ["piano cottura", "hob"], ["aspirapolvere", "cleaning_robot"],

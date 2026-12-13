@@ -372,6 +372,9 @@ const mkArt = async (cfg, states, docs) => {
   return c;
 };
 const apOf = (c, re) => [...c.shadowRoot.querySelectorAll(".ap")].find((n) => re.test(n.textContent));
+// the appliance as this card resolves it: `snAppl._list` is whichever card drew last, and the cards of the
+// earlier steps stay on the page with their minute tick (the test runs about a minute: flaky lookups)
+const apNamed = (c, name) => (c._hass ? api.snAppl.appliances(c._hass, c._config) : []).find((x) => x.name === name);
 const a1 = await mkArt({});
 const lavA = apOf(a1, /Lavatrice/);
 const lavSvg = lavA && lavA.querySelector(".art svg.sna");
@@ -453,7 +456,7 @@ const mStates = baseStates(); mStates["sensor.presa_lavastoviglie_power"] = pw(1
 const a7 = await mkArt({ devices: [{ name: "Deumidificatore", power_entity: "sensor.presa_lavastoviglie_power", switch_entity: "switch.presa_lavastoviglie", threshold: 20, info: ["sensor.bruno_batteria"] }] }, mStates);
 const deu = apOf(a7, /Deumidificatore/);
 ok(deu && /In funzione/.test(txt(deu.querySelector(".st"))) && !deu.querySelector(".pb"), "a mano: in funzione dalla potenza (180 W > 20 W), nessun pulsante di Autonotify");
-const deuAp = api.snAppl._list.find((x) => x.name === "Deumidificatore");
+const deuAp = apNamed(a7, "Deumidificatore");
 ok(deuAp && deuAp.manual && deuAp.id === "manual_deumidificatore" && deuAp.type === "dehumidifier" && deuAp.switch === "switch.presa_lavastoviglie", "a mano: id, tipo dal nome, presa");
 a7._openPanel(deuAp.id); await wait(200);
 const dSheet = a7.shadowRoot.querySelector(".ov .sheet");
@@ -477,7 +480,7 @@ const a8 = await mkArt({ devices: [{ name: "Boiler", power_entity: "sensor.presa
   actions: [{ entity: "script.pulisci_cucina", name: "Cucina", icon: "mdi:silverware-fork-knife" },
     { name: "Svuota", tap_action: { action: "perform-action", perform_action: "button.press", target: { entity_id: "button.bruno_svuota" } } },
     { name: "Con conferma", entity: "script.pericoloso", confirmation: true }] }] }, s8);
-const bAp = api.snAppl._list.find((x) => x.name === "Boiler");
+const bAp = apNamed(a8, "Boiler");
 a8._openPanel(bAp.id); await wait(200);
 const bSheet = a8.shadowRoot.querySelector(".ov .sheet");
 const bChips = [...bSheet.querySelectorAll(".pchips .chip")].map((n) => txt(n));
@@ -521,7 +524,7 @@ const a10 = await mkArt({ devices: [{ name: "Lavatrice2", power_entity: "sensor.
     { name: "Sale", count: 10, every: 50 }, { name: "Filtro", left: "sensor.filtro_mancano", every: 30 }] }] }, s10);
 const lTxt = txt(a10.shadowRoot.querySelector("#body"));
 ok(/Pulizia cestello · tra 4 cicli/.test(lTxt) && /Filtro · da fare/.test(lTxt) && !/Sale/.test(lTxt), `elenco: solo le manutenzioni vicine o da fare (${lTxt.slice(0, 160)})`);
-const lAp = api.snAppl._list.find((x) => x.name === "Lavatrice2");
+const lAp = apNamed(a10, "Lavatrice2");
 a10._openPanel(lAp.id); await wait(200);
 const mTab = a10.shadowRoot.querySelector('.ov .sheet .ptab[data-ptab="cons"]');
 ok(/Pulizia cestello tra 4 cicli · Filtro da fare/.test(mTab.getAttribute("title")) && mTab.querySelector(".tdot.bad") && /Manutenzione/.test(txt(mTab)),
@@ -550,7 +553,7 @@ const a11 = await mkArt({ devices: [{ name: "Lavatrice3", type: "washer", power_
   program: "select.prog", phase: "sensor.fase", remaining: "sensor.manca", info: ["sensor.bruno_batteria"] }] }, s11);
 const l3 = apOf(a11, /Lavatrice3/);
 ok(l3 && l3.classList.contains("st-run"), "elenco: la card in funzione ha la fascia blu (st-run)");
-const l3Ap = api.snAppl._list.find((x) => x.name === "Lavatrice3");
+const l3Ap = apNamed(a11, "Lavatrice3");
 a11._openPanel(l3Ap.id); await wait(200);
 const hs = a11.shadowRoot.querySelector(".ov .sheet");
 ok(hs && hs.classList.contains("st-run") && hs.querySelector(".ph .hwrap .pv-art") && hs.querySelectorAll(".pv-art").length === 1, "in funzione: il disegno in testa, una volta");
@@ -578,7 +581,8 @@ const sc = (n, g, extra) => ({ name: n, entity: `script.${n.toLowerCase()}`, gro
 const a12 = await mkArt({ devices: [{ name: "Robot2", power_entity: "sensor.presa_lavastoviglie_power", threshold: 20, actions: [
   sc("Pulisci", "Pulizia"), sc("Pausa", "Pulizia", { when: ["running"] }), sc("Base", "Pulizia"),
   sc("Trova", "Robot"), sc("Svuota", "Robot", { confirmation: "double" }), sc("Mappa")] }] }, s12);
-const rAp = api.snAppl._list.find((x) => x.name === "Robot2");
+a11._update(); // an older card redraws (its minute tick): the lookup below must not depend on it
+const rAp = apNamed(a12, "Robot2");
 a12._openPanel(rAp.id); await wait(200);
 let rs = a12.shadowRoot.querySelector(".ov .sheet");
 const cm = rs && rs.querySelector("details.cmds");
@@ -600,7 +604,7 @@ api.snAppl._listKey = null;
 const s13 = baseStates(); s13["sensor.presa_lavastoviglie_power"] = pw(300, "Presa Lavastoviglie Potenza");
 const a13 = await mkArt({ devices: [{ name: "Robot3", power_entity: "sensor.presa_lavastoviglie_power", threshold: 20, commands_menu: "never", actions: [
   sc("Pulisci", "Pulizia", { when: ["idle", "off"] }), sc("Pausa", "Pulizia", { when: "running" }), sc("Base"), sc("Trova"), sc("Mappa")] }] }, s13);
-a13._openPanel(api.snAppl._list.find((x) => x.name === "Robot3").id); await wait(200);
+a13._openPanel(apNamed(a13, "Robot3").id); await wait(200);
 const r3 = [...a13.shadowRoot.querySelectorAll(".ov .sheet .pchips [data-uact]")].map((n) => txt(n));
 ok(!a13.shadowRoot.querySelector(".ov .sheet details.cmds") && r3.includes("Pausa") && !r3.includes("Pulisci") && r3.length === 4,
   `commands_menu: never = tutti in fila; in funzione Pausa sì, Pulisci no (${r3.join(" | ")})`);
@@ -611,7 +615,7 @@ api.snAppl._listKey = null;
 const s14 = baseStates(); s14["sensor.presa_lavastoviglie_power"] = pw(1, "Presa Lavastoviglie Potenza"); s14["switch.presa_lavastoviglie"] = st("on");
 const a14 = await mkArt({ devices: [{ name: "Stufa", power_entity: "sensor.presa_lavastoviglie_power", switch_entity: "switch.presa_lavastoviglie", threshold: 20 }] }, s14);
 let stufa = null;
-for (let i = 0; i < 30 && !stufa; i++) { a14.hass = mkHass({ states: s14 }); await wait(100); stufa = (api.snAppl._list || []).find((x) => x.name === "Stufa"); }
+for (let i = 0; i < 30 && !stufa; i++) { a14.hass = mkHass({ states: s14 }); await wait(100); stufa = apNamed(a14, "Stufa"); }
 a14._openPanel(stufa.id); await wait(200);
 let sh = a14.shadowRoot.querySelector(".ov .sheet");
 ok(sh.querySelector(".ph .hwrap .pv-art") && !sh.querySelector(".hbar"), "ferma: il disegno nello stesso posto, nessuna barra");
